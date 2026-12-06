@@ -22,6 +22,15 @@ class SLProdDashboard {
 	static ROUTE = "production-dashboard";
 	static REFRESH_MS = 5 * 60 * 1000;
 	static DAYS_KEY = "slprod.dashboard.show_days";
+	// same category colours as the Daily Production Summary report: [background, text]
+	static CATEGORY_COLORS = {
+		A: ["var(--bg-green)", "var(--text-on-green)"],
+		B: ["var(--bg-blue)", "var(--text-on-blue)"],
+		C: ["var(--bg-yellow)", "var(--text-on-yellow)"],
+		D: ["var(--bg-orange)", "var(--text-on-orange)"],
+		EX: ["var(--bg-purple)", "var(--text-on-purple)"],
+		NA: ["var(--bg-gray)", "var(--text-on-gray)"],
+	};
 
 	constructor(page, wrapper) {
 		this.page = page;
@@ -349,6 +358,29 @@ class SLProdDashboard {
 				],
 			},
 		});
+		this.color_category_bars(categories);
+	}
+
+	color_category_bars(categories) {
+		// Frappe Charts colours a dataset, not a bar: paint each bar with its category colour and
+		// repaint whenever the chart redraws its SVG (resize, update).
+		const el = this.$body.find(".slprod-chart-category").get(0);
+		if (!el) return;
+		const paint = () => {
+			el.querySelectorAll("rect.bar").forEach((bar, i) => {
+				const colors = SLProdDashboard.CATEGORY_COLORS[(categories[i] || {}).category];
+				if (!colors) return;
+				bar.style.fill = colors[0];
+				bar.style.stroke = colors[1];
+				bar.style.strokeWidth = "1.5px";
+			});
+		};
+		paint();
+		if (this.category_bar_observer) this.category_bar_observer.disconnect();
+		if (window.MutationObserver) {
+			this.category_bar_observer = new MutationObserver(paint);
+			this.category_bar_observer.observe(el, { childList: true, subtree: true });
+		}
 	}
 
 	make_chart(key, options) {
@@ -459,6 +491,10 @@ class SLProdDashboard {
 						return `<td class="${cls}">${text}</td>`;
 					}
 					let text = S.esc(v);
+					if (c.field === "category" && S.CATEGORY_COLORS[v]) {
+						const [bg, fg] = S.CATEGORY_COLORS[v];
+						text = `<span class="slprod-pill" style="background:${bg};color:${fg}">${text}</span>`;
+					}
 					if (c.field === "item_name" && r.no_forecast) {
 						text += ` <span class="slprod-flag">(${__("no forecast")})</span>`;
 					}

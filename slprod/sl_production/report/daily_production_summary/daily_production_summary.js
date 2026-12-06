@@ -17,6 +17,26 @@
 		"": ["var(--bg-purple)", "var(--text-on-purple)", "none"],
 	};
 	const GRAND_TOTAL_BG = "var(--bg-gray)";
+	// Category pills (item rows): [background, text]
+	const CATEGORY_COLORS = {
+		A: ["var(--bg-green)", "var(--text-on-green)"],
+		B: ["var(--bg-blue)", "var(--text-on-blue)"],
+		C: ["var(--bg-yellow)", "var(--text-on-yellow)"],
+		D: ["var(--bg-orange)", "var(--text-on-orange)"],
+		EX: ["var(--bg-purple)", "var(--text-on-purple)"],
+		NA: ["var(--bg-gray)", "var(--text-on-gray)"],
+	};
+	// Decimals per numeric column. The stock Float formatter cannot show 0 decimals (precision 0
+	// falls back to the system float precision, 3), so numbers are formatted here.
+	const WHOLE = ["forecast_nos", "output_nos"];
+	const UOM_QTY = ["forecast_qty", "opening_qty", "output_qty"];
+	const decimals_for = (fieldname, data, value) => {
+		if (fieldname === "weight_gms") return Number.isInteger(flt(value)) ? 0 : 3; // as stored
+		if (WHOLE.includes(fieldname)) return 0;
+		if (UOM_QTY.includes(fieldname) || DAY_QTY.test(fieldname)) return data && data.uom === "Nos" ? 0 : 2;
+		return 2; // kg columns, Kg-UOM columns, Achievement %
+	};
+	const right = (html) => `<div style="text-align:right">${html}</div>`;
 	// Fixed order of the root rows, whatever the sort.
 	const ROOT_RANK = { "Process Meat": 0, Crumb: 1, "": 2 };
 	const GRAND_TOTAL_RANK = 3;
@@ -440,11 +460,15 @@
 		},
 
 		formatter(value, row, column, data, default_formatter) {
-			// None / "" is an empty cell, never 0
-			value = is_empty(value) ? "" : default_formatter(value, row, column, data);
-			if (!data) return value;
-
 			const fieldname = column.fieldname;
+			const raw = value;
+			// None / "" is an empty cell, never 0
+			if (is_empty(value)) value = "";
+			else if (fieldname === "achievement_pct") value = `${format_number(raw, null, 2)} %`;
+			else if (NUMERIC.includes(column.fieldtype)) value = format_number(raw, null, decimals_for(fieldname, data, raw));
+			else value = default_formatter(value, row, column, data);
+			if (!data) return NUMERIC.includes(column.fieldtype) && value !== "" ? right(value) : value;
+
 			const type = data._row_type;
 			const day_kg = fieldname.match(DAY_KG);
 			const day_qty = fieldname.match(DAY_QTY);
@@ -453,6 +477,10 @@
 			if (type === "item") {
 				if (fieldname === "section" && !is_empty(data.section)) {
 					const [bg, fg] = section_colors(data.section);
+					value = pill(value, bg, fg);
+				}
+				if (fieldname === "category" && CATEGORY_COLORS[data.category]) {
+					const [bg, fg] = CATEGORY_COLORS[data.category];
 					value = pill(value, bg, fg);
 				}
 				if (fieldname === "weight_gms" && !flt(data.weight_gms)) {
@@ -466,6 +494,7 @@
 			if (fieldname === "achievement_pct" && !is_empty(data.achievement_pct) && data._has_forecast) {
 				value = achievement_pill(value, flt(data.achievement_pct));
 			}
+			if (NUMERIC.includes(column.fieldtype) && value !== "") value = right(value);
 
 			if (fieldname === "item_code" && type !== "item") {
 				// first (tree) column: tint the whole sticky cell, not a box inside the tree node
@@ -475,13 +504,13 @@
 
 			let bg = null;
 			let style = "";
+			// bold via the fill div (a <b> around the right-aligned block div would split it)
 			if (type === "total") {
 				bg = GRAND_TOTAL_BG;
-				value = `<b>${value}</b>`;
+				style = "font-weight:700;";
 			} else if (type === "section") {
 				bg = section_colors(data._section)[0];
-				value = `<b>${value}</b>`;
-				style = "font-size:var(--text-md);";
+				style = "font-weight:700;font-size:var(--text-md);";
 			}
 
 			// item rows get column colour + today's outline from the per-render stylesheet; tinted

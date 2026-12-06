@@ -88,9 +88,9 @@ def get_columns(summary, mode):
 		{"fieldname": "item_code", "label": _("Item Code"), "fieldtype": "Data", "width": 105},
 		{"fieldname": "item_name", "label": _("Description"), "fieldtype": "Data", "width": 260},
 		{"fieldname": "section", "label": _("Section"), "fieldtype": "Data", "width": 125},
-		{"fieldname": "category", "label": _("Cat"), "fieldtype": "Data", "width": 55},
+		{"fieldname": "category", "label": _("Cat"), "fieldtype": "Data", "width": 70},
 		{"fieldname": "uom", "label": _("UOM"), "fieldtype": "Data", "width": 65},
-		number("weight_gms", _("Weight (g)"), 105, precision=0),
+		number("weight_gms", _("Weight (g)"), 105, fieldtype="Int"),
 		number("forecast_qty", _("Sales Forecast (UOM)"), 175),
 		number("forecast_kg", _("Sales Forecast Kg"), 160),
 		number("opening_qty", _("Opening (UOM)"), 135),
@@ -104,8 +104,8 @@ def get_columns(summary, mode):
 		number("output_kg", _("Total Kg"), 115),
 		number("balance_kg", _("To be Produced Kg"), 160),
 		number("achievement_pct", _("Achievement %"), 135, fieldtype="Percent"),
-		number("forecast_nos", _("Forecast Nos"), 125, precision=0),
-		number("output_nos", _("Output Nos"), 115, precision=0),
+		number("forecast_nos", _("Forecast Nos"), 125, fieldtype="Int"),
+		number("output_nos", _("Output Nos"), 115, fieldtype="Int"),
 		number("forecast_kg_uom", _("Forecast (Kg UOM)"), 160),
 		number("output_kg_uom", _("Output (Kg UOM)"), 150),
 	]
@@ -115,6 +115,14 @@ def get_columns(summary, mode):
 def blank(value):
 	"""Zero or nothing -> None (an empty cell)."""
 	return value if value else None
+
+
+def whole(value):
+	"""Whole numbers as int (Weight, Nos: no decimals on screen or in the export); anything
+	else is kept exactly as stored."""
+	if isinstance(value, float) and value.is_integer():
+		return int(value)
+	return value
 
 
 def section_key(section):
@@ -154,7 +162,7 @@ def get_data(summary, mode, fieldnames):
 				"section": row["section"],
 				"category": row["category"],
 				"uom": row["uom"],
-				"weight_gms": row["weight_gms"],  # always shown; 0 is a data issue
+				"weight_gms": whole(row["weight_gms"]),  # always shown, as stored; 0 is a data issue
 				"forecast_qty": blank(row["forecast_qty"]),
 				"forecast_kg": blank(row["forecast_kg"]),
 				"opening_qty": blank(row["opening_qty"]),
@@ -162,8 +170,8 @@ def get_data(summary, mode, fieldnames):
 				"output_kg": blank(row["output_kg"]),
 				"balance_kg": row["balance_kg"] if row["forecast_kg"] else blank(row["balance_kg"]),
 				"achievement_pct": row["achievement_pct"] if row["forecast_kg"] else None,
-				"forecast_nos": blank(row["forecast_qty"]) if is_nos else None,
-				"output_nos": blank(row["output_qty"]) if is_nos else None,
+				"forecast_nos": whole(blank(row["forecast_qty"])) if is_nos else None,
+				"output_nos": whole(blank(row["output_qty"])) if is_nos else None,
 				"forecast_kg_uom": blank(row["forecast_qty"]) if is_kg else None,
 				"output_kg_uom": blank(row["output_qty"]) if is_kg else None,
 				"_row_type": "item",
@@ -197,8 +205,8 @@ def total_line(totals, label, section, key, days, today_day):
 		"output_kg": blank(totals["output_kg"]),
 		"balance_kg": blank(totals["balance_kg"]),
 		"achievement_pct": totals["achievement_pct"] if totals["forecast_kg"] else None,
-		"forecast_nos": blank(totals["forecast_nos"]),
-		"output_nos": blank(totals["output_nos"]),
+		"forecast_nos": whole(blank(totals["forecast_nos"])),
+		"output_nos": whole(blank(totals["output_nos"])),
 		"forecast_kg_uom": blank(totals["forecast_kg_uom"]),
 		"output_kg_uom": blank(totals["output_kg_uom"]),
 		"_row_type": "total" if section is None else "section",

@@ -43,3 +43,4 @@
 	.slprod-dash .slprod-filters .frappe-control { min-width: 46%; flex: 1; }
 	.slprod-dash .slprod-card-value { font-size: 1.25rem; }
 }
+.slprod-dash .slprod-pill { border-radius: 999px; padding: 1px 8px; font-size: var(--text-xs); font-weight: 600; }
