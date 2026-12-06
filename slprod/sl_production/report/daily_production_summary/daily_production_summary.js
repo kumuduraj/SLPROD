@@ -192,6 +192,8 @@
 					kind === "kg" ? " font-weight: 700;" : ""
 				} }`
 			);
+			// Frappe paints header contents with --subtle-fg; let the column colour show through
+			rules.push(`${cell}.dt-cell--header .dt-cell__content { background-color: transparent; }`);
 			if (pairs && kind === "qty") {
 				rules.push(`${cell} { border-left: 2px solid var(--dark-border-color); }`);
 			}
