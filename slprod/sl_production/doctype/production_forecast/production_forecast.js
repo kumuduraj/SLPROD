@@ -18,6 +18,11 @@ frappe.ui.form.on("Production Forecast", {
 
 	refresh(frm) {
 		if (!frm.perm[0]?.write) return;
+		// opened from the dashboard's Edit Forecast with no forecast for the month: pre-run Get Production Items
+		if (frm.is_new() && frappe.flags.slprod_prefill_forecast) {
+			frappe.flags.slprod_prefill_forecast = false;
+			if (!(frm.doc.items || []).length) pf_get_production_items(frm);
+		}
 		const group = __("Items");
 		frm.add_custom_button(__("Get Production Items"), () => pf_get_production_items(frm), group);
 		frm.add_custom_button(__("Upload Forecast"), () => pf_upload_forecast(frm), group);

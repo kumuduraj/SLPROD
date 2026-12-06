@@ -1,0 +1,108 @@
+{
+ "app": "slprod",
+ "charts": [],
+ "content": "[{\"id\": \"slprod-h1\", \"type\": \"header\", \"data\": {\"text\": \"<span class=\\\"h4\\\"><b>Production</b></span>\", \"col\": 12}}, {\"id\": \"slprod-nc0\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Today's Output Kg\", \"col\": 4}}, {\"id\": \"slprod-nc1\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"MTD Output Kg\", \"col\": 4}}, {\"id\": \"slprod-nc2\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"MTD Achievement %\", \"col\": 4}}, {\"id\": \"slprod-sp1\", \"type\": \"spacer\", \"data\": {\"col\": 12}}, {\"id\": \"slprod-h2\", \"type\": \"header\", \"data\": {\"text\": \"<span class=\\\"h4\\\"><b>Shortcuts</b></span>\", \"col\": 12}}, {\"id\": \"slprod-sc0\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Production Dashboard\", \"col\": 3}}, {\"id\": \"slprod-sc1\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"New Daily Production Entry\", \"col\": 3}}, {\"id\": \"slprod-sc2\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Production Forecast\", \"col\": 3}}, {\"id\": \"slprod-sc3\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Daily Production Summary\", \"col\": 3}}, {\"id\": \"slprod-sc4\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Production Items\", \"col\": 3}}]",
+ "creation": "2026-12-06 13:00:00.000000",
+ "custom_blocks": [],
+ "docstatus": 0,
+ "doctype": "Workspace",
+ "for_user": "",
+ "hide_custom": 0,
+ "icon": "factory",
+ "idx": 0,
+ "is_hidden": 0,
+ "label": "Production",
+ "links": [],
+ "modified": "2026-12-06 13:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "SL Production",
+ "module_onboarding": "",
+ "name": "Production",
+ "number_cards": [
+  {
+   "label": "Today's Output Kg",
+   "number_card_name": "Today's Output Kg"
+  },
+  {
+   "label": "MTD Output Kg",
+   "number_card_name": "MTD Output Kg"
+  },
+  {
+   "label": "MTD Achievement %",
+   "number_card_name": "MTD Achievement %"
+  }
+ ],
+ "owner": "Administrator",
+ "parent_page": "",
+ "public": 1,
+ "quick_lists": [],
+ "restrict_to_domain": "",
+ "roles": [
+  {
+   "role": "Production User"
+  },
+  {
+   "role": "Production Manager"
+  },
+  {
+   "role": "System Manager"
+  }
+ ],
+ "sequence_id": 50.0,
+ "shortcuts": [
+  {
+   "color": "Grey",
+   "doc_view": "",
+   "format": "",
+   "icon": "",
+   "label": "Production Dashboard",
+   "link_to": "production-dashboard",
+   "stats_filter": "",
+   "type": "Page"
+  },
+  {
+   "color": "Grey",
+   "doc_view": "New",
+   "format": "",
+   "icon": "",
+   "label": "New Daily Production Entry",
+   "link_to": "Daily Production Entry",
+   "stats_filter": "",
+   "type": "DocType"
+  },
+  {
+   "color": "Grey",
+   "doc_view": "List",
+   "format": "",
+   "icon": "",
+   "label": "Production Forecast",
+   "link_to": "Production Forecast",
+   "stats_filter": "",
+   "type": "DocType"
+  },
+  {
+   "color": "Grey",
+   "doc_view": "",
+   "format": "",
+   "icon": "",
+   "label": "Daily Production Summary",
+   "link_to": "Daily Production Summary",
+   "report_ref_doctype": "Daily Production Entry",
+   "stats_filter": "",
+   "type": "Report"
+  },
+  {
+   "color": "Grey",
+   "doc_view": "List",
+   "format": "",
+   "icon": "",
+   "label": "Production Items",
+   "link_to": "Item",
+   "stats_filter": "[[\"Item\", \"custom_is_production_item\", \"=\", 1]]",
+   "type": "DocType"
+  }
+ ],
+ "standard": 1,
+ "title": "Production",
+ "type": "Workspace"
+}

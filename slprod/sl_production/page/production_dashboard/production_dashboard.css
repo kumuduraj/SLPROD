@@ -1,0 +1,38 @@
+/* SL Production dashboard - Frappe CSS variables only (light/dark via theme);
+   hard-coded colours are limited to the red/amber/green status set. */
+.slprod-dash { padding-bottom: var(--padding-lg, 20px); }
+.slprod-dash .slprod-filters { display: flex; flex-wrap: wrap; gap: var(--padding-sm, 8px); align-items: flex-end; margin-bottom: var(--padding-md, 15px); }
+.slprod-dash .slprod-filters .frappe-control { margin-bottom: 0; min-width: 140px; }
+.slprod-dash .slprod-filters .slprod-updated { color: var(--text-muted); font-size: var(--text-sm, 12px); margin-left: auto; }
+.slprod-dash .slprod-banner { background: var(--subtle-fg); color: var(--text-color); border: 1px solid var(--border-color); border-radius: var(--border-radius-md, 8px); padding: var(--padding-sm, 8px) var(--padding-md, 15px); margin-bottom: var(--padding-md, 15px); }
+.slprod-dash .slprod-grid { display: grid; gap: var(--padding-md, 15px); margin-bottom: var(--padding-md, 15px); }
+.slprod-dash .slprod-kpis { grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); }
+.slprod-dash .slprod-sections { grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+.slprod-dash .slprod-charts { grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); }
+.slprod-dash .slprod-card { background: var(--card-bg); color: var(--text-color); border: 1px solid var(--border-color); border-radius: var(--border-radius-md, 8px); box-shadow: var(--shadow-sm); padding: var(--padding-md, 15px); min-width: 0; }
+.slprod-dash .slprod-card-label { color: var(--text-muted); font-size: var(--text-sm, 12px); text-transform: uppercase; letter-spacing: 0.03em; }
+.slprod-dash .slprod-card-value { color: var(--heading-color, var(--text-color)); font-size: 1.5rem; font-weight: 600; margin-top: 4px; white-space: nowrap; }
+.slprod-dash .slprod-card-sub { color: var(--text-muted); font-size: var(--text-sm, 12px); margin-top: 2px; }
+.slprod-dash .slprod-card-title { font-weight: 600; margin-bottom: var(--padding-sm, 8px); color: var(--heading-color, var(--text-color)); }
+.slprod-dash .slprod-section-row { display: flex; justify-content: space-between; gap: 8px; padding: 2px 0; }
+.slprod-dash .slprod-section-row span:first-child { color: var(--text-muted); }
+.slprod-dash .slprod-table-tools { display: flex; flex-wrap: wrap; gap: var(--padding-sm, 8px); align-items: center; margin-bottom: var(--padding-sm, 8px); }
+.slprod-dash .slprod-table-tools input[type="search"] { max-width: 260px; background: var(--control-bg); color: var(--text-color); border: 1px solid var(--border-color); border-radius: var(--border-radius, 6px); padding: 4px 8px; }
+.slprod-dash .slprod-table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; border: 1px solid var(--border-color); border-radius: var(--border-radius-md, 8px); }
+.slprod-dash table.slprod-table { width: 100%; border-collapse: collapse; font-size: var(--text-sm, 12px); color: var(--text-color); }
+.slprod-dash table.slprod-table th, .slprod-dash table.slprod-table td { padding: 6px 8px; border-bottom: 1px solid var(--border-color); white-space: nowrap; }
+.slprod-dash table.slprod-table th { position: sticky; top: 0; background: var(--subtle-fg); color: var(--text-muted); cursor: pointer; user-select: none; text-align: left; }
+.slprod-dash table.slprod-table td.num, .slprod-dash table.slprod-table th.num { text-align: right; }
+.slprod-dash table.slprod-table tr:hover td { background: var(--subtle-accent, var(--subtle-fg)); }
+.slprod-dash table.slprod-table td.slprod-today, .slprod-dash table.slprod-table th.slprod-today { background: var(--highlight-color); }
+.slprod-dash .slprod-progress { display: flex; align-items: center; gap: 6px; min-width: 120px; }
+.slprod-dash .slprod-progress-track { flex: 1; height: 6px; background: var(--subtle-fg); border-radius: 3px; overflow: hidden; }
+.slprod-dash .slprod-progress-bar { height: 100%; border-radius: 3px; }
+.slprod-dash .slprod-red { color: #e03636; } .slprod-dash .slprod-bg-red { background: #e03636; }
+.slprod-dash .slprod-amber { color: #d98c00; } .slprod-dash .slprod-bg-amber { background: #d98c00; }
+.slprod-dash .slprod-green { color: #2e9e44; } .slprod-dash .slprod-bg-green { background: #2e9e44; }
+.slprod-dash .slprod-flag { color: var(--text-muted); font-size: 11px; }
+@media (max-width: 576px) {
+	.slprod-dash .slprod-filters .frappe-control { min-width: 46%; flex: 1; }
+	.slprod-dash .slprod-card-value { font-size: 1.25rem; }
+}
