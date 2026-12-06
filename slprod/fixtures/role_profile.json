@@ -1,0 +1,40 @@
+[
+ {
+  "doctype": "Role Profile",
+  "name": "Production User",
+  "role_profile": "Production User",
+  "roles": [
+   {
+    "doctype": "Has Role",
+    "parentfield": "roles",
+    "parenttype": "Role Profile",
+    "role": "Production User"
+   },
+   {
+    "doctype": "Has Role",
+    "parentfield": "roles",
+    "parenttype": "Role Profile",
+    "role": "Maintenance User"
+   }
+  ]
+ },
+ {
+  "doctype": "Role Profile",
+  "name": "Production Manager",
+  "role_profile": "Production Manager",
+  "roles": [
+   {
+    "doctype": "Has Role",
+    "parentfield": "roles",
+    "parenttype": "Role Profile",
+    "role": "Production Manager"
+   },
+   {
+    "doctype": "Has Role",
+    "parentfield": "roles",
+    "parenttype": "Role Profile",
+    "role": "Item Manager"
+   }
+  ]
+ }
+]

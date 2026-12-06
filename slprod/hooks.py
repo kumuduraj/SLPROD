@@ -290,12 +290,13 @@ doc_events = {
 	},
 }
 
-# Roles, Item custom fields and Item permissions are shipped as fixtures.
-# Item permissions: Custom DocPerm replaces ALL standard Item DocPerms once any row exists,
-# so fixtures/custom_docperm.json carries a full copy of ERPNext 16.62.0 Item perms
-# plus the Production User / Production Manager rows.
+# Roles, Role Profiles and Item custom fields are shipped as fixtures.
+# No Custom DocPerm on any standard DocType: Item keeps ERPNext's standard permissions.
+# Item access comes from a standard role inside each Role Profile:
+#   Production User    = Production User + Maintenance User (narrowest standard role with read on Item)
+#   Production Manager = Production Manager + Item Manager
 fixtures = [
 	{"dt": "Role", "filters": [["name", "in", ["Production User", "Production Manager"]]]},
+	{"dt": "Role Profile", "filters": [["name", "in", ["Production User", "Production Manager"]]]},
 	{"dt": "Custom Field", "filters": [["module", "=", "SL Production"]]},
-	{"dt": "Custom DocPerm", "filters": [["parent", "=", "Item"]]},
 ]
