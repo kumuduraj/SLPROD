@@ -1,36 +1,125 @@
-### SL Production
+# SL Production (`slprod`)
 
-Daily production vs sales forecast dashboard
+Daily production vs sales forecast for Gills — the Frappe/ERPNext v16 replacement for the
+Excel "Daily Production Summary Report". Production staff enter what was produced each day;
+managers keep one forecast per month; a report and a dashboard show output vs forecast in
+kg, per item, section and category.
 
-### Installation
+- Frappe / ERPNext **v16**, Python 3.14. Module: **SL Production**.
+- **No core modification.** The only change to a standard DocType (Item) is via Custom Fields
+  shipped as fixtures. No Custom DocPerm on any standard DocType.
+- Version: see `slprod/__init__.py` (`0.1.0`).
 
-You can install this app using the [bench](https://github.com/frappe/bench) CLI:
-
-```bash
-cd $PATH_TO_YOUR_BENCH
-bench get-app $URL_OF_THIS_REPO --branch main
-bench install-app slprod
-```
-
-### Contributing
-
-This app uses `pre-commit` for code formatting and linting. Please [install pre-commit](https://pre-commit.com/#installation) and enable it for this repository:
+## Install
 
 ```bash
-cd apps/slprod
-pre-commit install
+# as the bench user, from the bench directory
+bench --site <site> backup --with-files
+bench get-app git@github.com:kumuduraj/SLPROD.git --branch main
+bench --site <site> install-app slprod
+bench build --app slprod
+# restart the bench's supervisor groups
 ```
 
-Pre-commit is configured to use the following tools for checking and formatting your code:
+## What it adds
 
-- ruff
-- eslint
-- prettier
-- pyupgrade
+### Item (Custom Fields, fixture `slprod/fixtures/custom_field.json`)
+A **Production** section on Item: *Is Production Item*, *Production Section*
+(Process Meat / Crumb), *Production Category* (A, B, C, D, EX, NA), *Weight (GMS)*.
 
-### License
+Item hook (`slprod/overrides/item.py`): for a production item stocked in **Nos** with a weight,
+a **Kg** row is kept in the UOM table with `1 Kg = 1000 / weight` Nos. A production item with
+weight 0 saves with an orange warning (not an error).
 
-mit
+### DocTypes
+| DocType | Purpose |
+|---|---|
+| **Production Forecast** (`PF-YYYY-MM`, e.g. `PF-2026-01`) | One per month. Rows: item, forecast qty (in the item's UOM), opening qty; kg is calculated. Buttons: *Get Production Items*, *Copy from Previous Month*, *Upload* (.xlsx/.csv with columns `item_code, forecast_qty[, opening_qty]`). Year/month cannot change after save; a second forecast for the same month is refused. |
+| **Daily Production Entry** (`DPE-YYYY-#####`, submittable) | What was produced on one date (optional section/shift). *Get Items* lists production items in forecast order; Enter/Tab moves to the next qty. Rows with qty 0 are dropped on save. Future dates are refused; an item with Weight (GMS) 0 is refused ("Set Weight (GMS) on Item X first"). Only **submitted** entries count. |
+| Production Forecast Item / Daily Production Entry Item | Child tables. |
+
+Item details on rows (name, section, category, UOM, weight) are **snapshots**: the server pulls
+them from Item when a row is added or its item changes, and never again. Changing an Item's
+weight later does not rewrite past entries or forecasts.
+
+### Report, dashboard, workspace
+- **Daily Production Summary** (Script Report): the Excel layout — one row per item, day
+  columns `01-Dec … 31-Dec` (in the item's UOM or in kg), section subtotals and grand total in
+  bold, achievement coloured (< 50 % red, 50–89 % amber, ≥ 90 % green), today's column
+  highlighted. Print/PDF uses the standard report print (landscape).
+- **Production Dashboard** page (`/desk/production-dashboard`): KPI cards, section cards,
+  3 charts, searchable/sortable item table, auto-refresh every 5 minutes.
+- **Production** workspace + sidebar with 3 number cards (Today's Output Kg, MTD Output Kg,
+  MTD Achievement %).
+
+## Calculation rules
+
+Single source: `slprod/api/production.py` → `get_summary(year, month, section, category, item_code)`,
+used by the report, the dashboard and the number cards.
+
+- `kg = qty × Weight (GMS) / 1000`, for every UOM (as in the Excel).
+- Output = sum of **submitted** Daily Production Entries in the month (drafts and cancelled
+  entries are ignored). Opening stock is shown but **not** added to output (as in the Excel).
+- `To be produced kg = forecast kg − output kg`; `Achievement % = output kg / forecast kg × 100`.
+- Quantities in different UOMs are never added together: totals show **Nos** (Nos items),
+  **Kg-UOM** (Kg items, own qty) and **converted kg** (all items) separately.
+- Row order: forecast order, then produced items that are not in the forecast (by section,
+  item code). Section/category totals group by the Item's Section/Category field.
+- A month with **no forecast** still shows output; forecast, balance, run-rate and achievement
+  are empty ("—"), never 0 %.
+- Dashboard KPIs: *remaining days* includes today; *required run-rate* = to-be-produced kg /
+  remaining days; *average required* = forecast kg / days in month. "Today" follows
+  System Settings time zone (Asia/Colombo).
+
+## Roles and profiles
+
+| Role | Can do |
+|---|---|
+| **Production User** | Create/edit/**submit** Daily Production Entries; read forecasts, report, dashboard. Holds **no ERPNext role**: Item details come only through `slprod.api.item` (`item_query`, `get_item_details`), which require access to the slprod doctypes and return production items only. |
+| **Production Manager** | Everything above + cancel/amend/delete entries, create/edit forecasts. |
+| System Manager | Full access. |
+
+Role Profiles (shipped as fixtures):
+- **Production User** = Production User only.
+- **Production Manager** = Production Manager + Item Manager (to maintain Item weights/sections).
+
+### How to create a production user
+1. *User* → New: email, first name. User Type: **System User**.
+2. Set **Role Profile** = *Production User* (or *Production Manager*). Save.
+3. Nothing else — do not tick extra roles, do not add User Permissions or Custom DocPerms.
+
+## Excel import (one-time, idempotent)
+
+Imports sheet `02.12` of the Excel: production fields on Items, forecast `PF-2026-12`, and one
+submitted entry per day (remark "Imported from Excel 02.12"). No stock transactions. Items with a
+blank weight are created with weight 0 and their daily rows are skipped (listed in the output).
+Re-running changes nothing. System Manager only.
+
+```bash
+bench --site <site> backup --with-files
+bench --site <site> execute slprod.setup.import_excel.run \
+  --kwargs "{'path': '/home/rajerp/cc-tmp/Daily_Production_Summary_Report.xlsx', 'dry_run': 1}"
+# review the plan, then the same with 'dry_run': 0
+bench --site <site> execute slprod.setup.import_excel.verify   # 13 control totals, plain SQL
+```
+
+Control totals (Dec 2026): forecast 299,964.50 kg (Process Meat 237,496.45 / Crumb 62,468.05),
+483,666 Nos; output 01–04 Dec 7,829.83 / 14,147.18 / 11,670.40 / 9,831.06 kg = 43,478.47 kg
+(35,026.14 / 8,452.33), 75,016 Nos; achievement 14.49 %.
+
+## Tests
+
+Run **only on a test site** (`allow_tests` must stay off on production):
+
+```bash
+bench --site slprodtest.local run-tests --app slprod
+```
+
+`slprod/tests/test_slprod.py` covers kg conversion, duplicate rows, future dates, zero weight,
+forecast naming/uniqueness, weight snapshots, the Item API permission gate, non-production
+items, `get_summary` with a mixed Nos/Kg fixture (drafts and cancelled entries excluded) and the
+no-forecast month. Tests create their own `SLPT-` records in unused periods (2001, 2099) and
+remove them; they refuse to run if those periods already hold data.
 
 ## Known limitations
 
@@ -40,3 +129,50 @@ mit
   and get Item **code and name** back. No other Item fields are returned, Item documents return 403,
   and there is no desk route to the Item list (`Item` is not in the user's `can_read`). This is standard
   ERPNext behaviour; slprod adds no permission on Item and ships no Custom DocPerm.
+- **Excel subtotals are not reproduced.** The Excel's SAUSAGE/CRUMB subtotal rows use overlapping
+  ranges and add up to more than its TOTAL. slprod's section totals group by the Item's
+  *Production Section* field, so they will not match those Excel subtotal rows (the grand total does).
+- **Page and report JS are served raw**, not bundled by `bench build` (standard Frappe behaviour for
+  page/report scripts). `bench build --app slprod` therefore does not syntax-check them; check with
+  `node --check` and a browser after changing them.
+- The dashboard month picker is a Month + Year pair (Frappe has no month-only control).
+- Weight is per stock-UOM unit. For Kg-UOM items the weight is expected to be 1000; other values
+  scale kg exactly as the Excel did (see data issues).
+
+## Data issues to fix in Item master (as imported, 2026-12-06)
+
+These come from the Excel and are left for the business to correct in Item (as *Production
+Manager*). Until fixed, affected items show 0 kg or appear under "(No Section)".
+
+**Missing Weight (GMS) — 33** (daily rows were skipped at import; entries for them are refused):
+GFB0057, GFB0063, GFB0064, GFB0065, GFC0046, GFC0064, GFC0110, GFC0255, GFC0262, GFC0263,
+GFC0264, GFC0265, GFC0269, GFC0295, GFC0296, GFC0297, GFC0309, GFC0310, GFC0335, GFC0344,
+GFC0345, GFC0346, GFC0350, GFC0354, GFC0357, GFC0358, GFF0040, GFV0006, GFV0019, GFV0021,
+GFV0030, GFV0035, GFV0036.
+
+**Blank Production Section — 5:** GFC0255, GFC0305, GFC0320, GFC0335, GFC0337.
+
+**Kg-UOM items with weight ≠ 1000 — 7:** GFB0062 (2000), GFC0307 (1500), GFC0339 (1080),
+GFC0348 (2000), GFC0349 (1500), GFC0376 (1002), GFV0031 (1200).
+
+## Upgrade
+
+As the bench user (`rajerp`), from `/home/rajerp/GILLSMGT`:
+
+```bash
+bench --site dash.gillsinternational.com backup --with-files     # 1. backup, note the paths
+git -C apps/slprod pull upstream main                             # 2. code comes from GitHub
+bench --site dash.gillsinternational.com migrate                  # 3. migrate
+bench build --app slprod                                          # 4. build
+sudo supervisorctl restart GILLSMGT-web: GILLSMGT-workers:        # 5. restart (root)
+./env/bin/pip check                                               # 6. must be clean; holidays stays 0.105
+```
+
+## Development
+
+Formatting/linting via `pre-commit` (ruff, eslint, prettier, pyupgrade):
+`cd apps/slprod && pre-commit install`.
+
+## License
+
+MIT
