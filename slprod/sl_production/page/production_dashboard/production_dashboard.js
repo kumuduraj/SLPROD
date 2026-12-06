@@ -367,7 +367,7 @@ class SLProdDashboard {
 		const el = this.$body.find(".slprod-chart-category").get(0);
 		if (!el) return;
 		const paint = () => {
-			el.querySelectorAll("rect.bar").forEach((bar, i) => {
+			el.querySelectorAll(".dataset-bars .bar").forEach((bar, i) => {
 				const colors = SLProdDashboard.CATEGORY_COLORS[(categories[i] || {}).category];
 				if (!colors) return;
 				bar.style.fill = colors[0];
