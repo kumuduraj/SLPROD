@@ -5,13 +5,15 @@
 slprod.api.production.get_summary (same source as the dashboard).
 
 Tree report: each Section is a parent row (indent 0) carrying the section totals, its items
-are children (indent 1). Column sorts in the v16 datatable rank siblings only, so totals never
-mix with items. The Grand Total is the last root row; the report JS keeps it at the bottom
-under any sort. Grand totals are also returned as report_summary cards.
+are children (indent 1); the Grand Total is the last root row. The report JS pins the root rows
+in the order Process Meat, Crumb, (No Section), Grand Total under any sort, so a sort only
+reorders items inside their section. Grand totals are also returned as report_summary cards.
 
-Total rows never add quantities of different UOMs: Weight, Sales Forecast (UOM), Opening,
-Total Qty and day "Qty" cells stay blank; kg columns hold converted kg; the Nos and Kg-UOM
-sides have their own columns.
+Blank, not zero: every row carries every column; a value that is zero or does not apply is
+None (an empty cell, also in exports). Total rows never add quantities of different UOMs:
+Weight, Sales Forecast (UOM), Opening (UOM), Total Qty and day Qty cells stay empty; kg columns
+hold converted kg; the Nos and Kg-UOM sides have their own columns. Item Weight is always
+shown (0 = data issue, highlighted by the JS).
 """
 
 import frappe
@@ -25,7 +27,7 @@ MODE_UOM = "Default UOM"
 MODE_KG = "Kg"
 MODES = (MODE_QTY_KG, MODE_UOM, MODE_KG)
 GRAND_TOTAL_KEY = "__grand_total__"
-DAY_WIDTH = 90
+DAY_WIDTH = 80
 
 
 def execute(filters=None):
@@ -40,21 +42,20 @@ def execute(filters=None):
 		filters.get("category"),
 		filters.get("item_code"),
 	)
-	return get_columns(summary, mode), get_data(summary, mode), None, None, get_report_summary(summary)
+	columns = get_columns(summary, mode)
+	data = get_data(summary, mode, [c["fieldname"] for c in columns])
+	return columns, data, None, None, get_report_summary(summary)
 
 
 def day_columns(summary, mode):
-	"""(fieldname, label, kind) per day; kind is 'qty' or 'kg'."""
+	"""(fieldname, label, kind) per day; kind is 'qty' or 'kg'. Labels "01 Qty" / "01 Kg"
+	(the month is in the filters)."""
 	columns = []
 	for d in range(1, summary["days_in_month"] + 1):
-		label = summary["day_labels"][d]
-		if mode == MODE_QTY_KG:
-			columns.append((f"day_{d}", f"{label} {_('Qty')}", "qty"))
-			columns.append((f"day_kg_{d}", f"{label} {_('Kg')}", "kg"))
-		elif mode == MODE_KG:
-			columns.append((f"day_kg_{d}", label, "kg"))
-		else:
-			columns.append((f"day_{d}", label, "qty"))
+		if mode in (MODE_QTY_KG, MODE_UOM):
+			columns.append((f"day_{d}", f"{d:02d} {_('Qty')}", "qty"))
+		if mode in (MODE_QTY_KG, MODE_KG):
+			columns.append((f"day_kg_{d}", f"{d:02d} {_('Kg')}", "kg"))
 	return columns
 
 
@@ -93,7 +94,8 @@ def get_columns(summary, mode):
 	return columns
 
 
-def blank_if_zero(value):
+def blank(value):
+	"""Zero or nothing -> None (an empty cell)."""
 	return value if value else None
 
 
@@ -101,7 +103,7 @@ def section_key(section):
 	return f"section::{section}"
 
 
-def get_data(summary, mode):
+def get_data(summary, mode, fieldnames):
 	kpis = summary["kpis"]
 	today_day = kpis["today_day"] if kpis["today_in_month"] else None
 	has_forecast = not summary["no_forecast"]
@@ -118,17 +120,12 @@ def get_data(summary, mode):
 	for section in order:
 		data.append(
 			total_line(
-				sections[section],
-				sections[section]["label"],
-				section,
-				section_key(section),
-				days,
-				today_day,
-				has_forecast,
+				sections[section], sections[section]["label"], section, section_key(section), days, today_day
 			)
 		)
 		for row in rows_by_section[section]:
 			number_ += 1
+			is_nos, is_kg = row["uom"] == UOM_NOS, row["uom"] == UOM_KG
 			line = {
 				"row_key": row["item_code"],
 				"parent_key": section_key(section),
@@ -139,67 +136,71 @@ def get_data(summary, mode):
 				"section": row["section"],
 				"category": row["category"],
 				"uom": row["uom"],
-				"weight_gms": row["weight_gms"],
-				"forecast_qty": row["forecast_qty"],
-				"forecast_kg": row["forecast_kg"],
-				"opening_qty": row["opening_qty"],
-				"output_qty": row["output_qty"],
-				"output_kg": row["output_kg"],
-				"balance_kg": row["balance_kg"],
+				"weight_gms": row["weight_gms"],  # always shown; 0 is a data issue
+				"forecast_qty": blank(row["forecast_qty"]),
+				"forecast_kg": blank(row["forecast_kg"]),
+				"opening_qty": blank(row["opening_qty"]),
+				"output_qty": blank(row["output_qty"]),
+				"output_kg": blank(row["output_kg"]),
+				"balance_kg": row["balance_kg"] if row["forecast_kg"] else blank(row["balance_kg"]),
 				"achievement_pct": row["achievement_pct"] if row["forecast_kg"] else None,
-				"forecast_nos": row["forecast_qty"] if row["uom"] == UOM_NOS else None,
-				"output_nos": row["output_qty"] if row["uom"] == UOM_NOS else None,
-				"forecast_kg_uom": row["forecast_qty"] if row["uom"] == UOM_KG else None,
-				"output_kg_uom": row["output_qty"] if row["uom"] == UOM_KG else None,
+				"forecast_nos": blank(row["forecast_qty"]) if is_nos else None,
+				"output_nos": blank(row["output_qty"]) if is_nos else None,
+				"forecast_kg_uom": blank(row["forecast_qty"]) if is_kg else None,
+				"output_kg_uom": blank(row["output_qty"]) if is_kg else None,
 				"_row_type": "item",
 				"_section": row["section"],
 				"_today_day": today_day,
 				"_has_forecast": 1 if row["forecast_kg"] else 0,
 			}
 			for fieldname, _label, _kind in days:
-				line[fieldname] = blank_if_zero(row[fieldname])
+				line[fieldname] = blank(row[fieldname])
 			data.append(line)
 
-	data.append(
-		total_line(summary["totals"], _("Grand Total"), None, GRAND_TOTAL_KEY, days, today_day, has_forecast)
-	)
-	return [round_values(line) for line in data]
+	grand = total_line(summary["totals"], _("Grand Total"), None, GRAND_TOTAL_KEY, days, today_day)
+	data.append(grand)
+	if not has_forecast:
+		for line in data:
+			if line["_row_type"] != "item":
+				line["achievement_pct"] = line["balance_kg"] = None
+	return [complete(line, fieldnames) for line in data]
 
 
-def round_values(line):
-	"""Drop float noise (e.g. 43478.47000000002) so exports carry clean numbers."""
-	for key, value in line.items():
-		if isinstance(value, float):
-			line[key] = round(value, 2 if key == "achievement_pct" else 3)
-	return line
-
-
-def total_line(totals, label, section, key, days, today_day, has_forecast):
-	"""A section parent row (section given) or the Grand Total row (section None)."""
+def total_line(totals, label, section, key, days, today_day):
+	"""A section parent row (section given) or the Grand Total row (section None).
+	Columns that would mix UOMs are left out here and filled with None by complete()."""
 	line = {
 		"row_key": key,
 		"parent_key": None,
 		"indent": 0,
 		"item_name": label,
-		"section": section if section is not None else "",
-		"forecast_kg": totals["forecast_kg"],
-		"output_kg": totals["output_kg"],
-		"balance_kg": totals["balance_kg"],
+		"section": section,
+		"forecast_kg": blank(totals["forecast_kg"]),
+		"output_kg": blank(totals["output_kg"]),
+		"balance_kg": blank(totals["balance_kg"]),
 		"achievement_pct": totals["achievement_pct"] if totals["forecast_kg"] else None,
-		"forecast_nos": totals["forecast_nos"],
-		"output_nos": totals["output_nos"],
-		"forecast_kg_uom": totals["forecast_kg_uom"],
-		"output_kg_uom": totals["output_kg_uom"],
+		"forecast_nos": blank(totals["forecast_nos"]),
+		"output_nos": blank(totals["output_nos"]),
+		"forecast_kg_uom": blank(totals["forecast_kg_uom"]),
+		"output_kg_uom": blank(totals["output_kg_uom"]),
 		"_row_type": "total" if section is None else "section",
 		"_section": section,
 		"_today_day": today_day,
-		"_has_forecast": 1 if has_forecast else 0,
+		"_has_forecast": 1 if totals["forecast_kg"] else 0,
 	}
-	if not has_forecast:
-		line["forecast_kg"] = line["balance_kg"] = None
 	for fieldname, _label, kind in days:
-		day = int(fieldname.rsplit("_", 1)[1])
-		line[fieldname] = blank_if_zero(totals["day_kg"][day]) if kind == "kg" else None
+		if kind == "kg":
+			line[fieldname] = blank(totals["day_kg"][int(fieldname.rsplit("_", 1)[1])])
+	return line
+
+
+def complete(line, fieldnames):
+	"""Every column present (None = empty cell) and float noise dropped, e.g. 43478.47000000002."""
+	for fieldname in fieldnames:
+		line.setdefault(fieldname, None)
+	for key, value in line.items():
+		if isinstance(value, float):
+			line[key] = round(value, 2 if key == "achievement_pct" else 3)
 	return line
 
 
@@ -216,18 +217,22 @@ def get_report_summary(summary):
 	else:
 		indicator = "Red"
 
-	def card(label, value, datatype="Float", indicator="Grey"):
-		if isinstance(value, str):
-			datatype = "Data"
-		return {"label": label, "value": value, "datatype": datatype, "indicator": indicator}
+	def fmt(value, precision=2, fieldtype="Float"):
+		if value is None:
+			return "—"
+		return frappe.format_value(value, {"fieldtype": fieldtype, "precision": precision})
+
+	def card(label, value, indicator="Grey"):
+		# pre-formatted text: the summary widget has no precision setting
+		return {"label": label, "value": value, "datatype": "Data", "indicator": indicator}
 
 	return [
-		card(_("Grand Total · Forecast Kg"), t["forecast_kg"] if has_forecast else "—"),
-		card(_("Output Kg"), t["output_kg"], indicator="Blue"),
-		card(_("To be Produced Kg"), t["balance_kg"] if has_forecast else "—"),
-		card(_("Achievement %"), pct if pct is not None else "—", "Percent", indicator),
-		card(_("Forecast Nos"), t["forecast_nos"] if has_forecast else "—"),
-		card(_("Output Nos"), t["output_nos"]),
-		card(_("Forecast (Kg UOM)"), t["forecast_kg_uom"] if has_forecast else "—"),
-		card(_("Output (Kg UOM)"), t["output_kg_uom"]),
+		card(_("Forecast Kg"), fmt(t["forecast_kg"] if has_forecast else None)),
+		card(_("Output Kg"), fmt(t["output_kg"]), "Blue"),
+		card(_("To be Produced Kg"), fmt(t["balance_kg"] if has_forecast else None)),
+		card(_("Achievement %"), fmt(pct, 2, "Percent"), indicator),
+		card(_("Forecast Nos"), fmt(t["forecast_nos"] if has_forecast else None, 0)),
+		card(_("Output Nos"), fmt(t["output_nos"], 0)),
+		card(_("Forecast (Kg UOM)"), fmt(t["forecast_kg_uom"] if has_forecast else None)),
+		card(_("Output (Kg UOM)"), fmt(t["output_kg_uom"])),
 	]
