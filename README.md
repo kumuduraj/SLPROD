@@ -43,10 +43,18 @@ them from Item when a row is added or its item changes, and never again. Changin
 weight later does not rewrite past entries or forecasts.
 
 ### Report, dashboard, workspace
-- **Daily Production Summary** (Script Report): the Excel layout — one row per item, day
-  columns `01-Dec … 31-Dec` (in the item's UOM or in kg), section subtotals and grand total in
-  bold, achievement coloured (< 50 % red, 50–89 % amber, ≥ 90 % green), today's column
-  highlighted. Print/PDF uses the standard report print (landscape).
+- **Daily Production Summary** (Script Report, tree): each **Section is a parent row** carrying
+  its totals, items are its children; the **Grand Total** is the last row and also shown as
+  summary cards above the grid. Column sorts rank items within their section (and sections among
+  themselves) — totals never mix with items; the Grand Total stays last under any sort.
+  *Show Daily As*: **Qty + Kg** (default — two columns per day, `01-Dec Qty` / `01-Dec Kg`),
+  *Default UOM* or *Kg*. Total rows leave Weight, Sales Forecast (UOM), Opening, Total Qty and
+  day Qty cells blank (never mixed-UOM sums); Nos and Kg-UOM totals have their own columns
+  (*Forecast Nos, Output Nos, Forecast (Kg UOM), Output (Kg UOM)*). Colours use theme variables
+  only (light/dark): section rows tinted (Process Meat blue, Crumb orange, No Section grey,
+  Grand Total grey + bold), section pill on items, achievement pill (< 50 % red, 50–89 % amber,
+  ≥ 90 % green), production days tinted green, today's day column(s) highlighted. No, Item Code
+  and Description are frozen. Excel export carries raw values (no formatting markup).
 - **Production Dashboard** page (`/desk/production-dashboard`): KPI cards, section cards,
   3 charts, searchable/sortable item table, auto-refresh every 5 minutes.
 - **Production** workspace + sidebar with 3 number cards (Today's Output Kg, MTD Output Kg,
@@ -136,6 +144,10 @@ remove them; they refuse to run if those periods already hold data.
   page/report scripts). `bench build --app slprod` therefore does not syntax-check them; check with
   `node --check` and a browser after changing them.
 - The dashboard month picker is a Month + Year pair (Frappe has no month-only control).
+- In Frappe v16 the theme maps `--bg-gray` and `--bg-light-gray` to the same colour, so the Grand Total
+  and "(No Section)" rows share a tint; the Grand Total is distinguished by bold text and position.
+- The report's Grand Total is kept last by a sort hook in the report JS (tree reports in v16 render
+  the standard total row as an ordinary, sortable row, so `add_total_row` is not used).
 - Weight is per stock-UOM unit. For Kg-UOM items the weight is expected to be 1000; other values
   scale kg exactly as the Excel did (see data issues).
 
