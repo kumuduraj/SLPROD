@@ -24,7 +24,14 @@
 .slprod-dash table.slprod-table th { position: sticky; top: 0; background: var(--subtle-fg); color: var(--text-muted); cursor: pointer; user-select: none; text-align: left; }
 .slprod-dash table.slprod-table td.num, .slprod-dash table.slprod-table th.num { text-align: right; }
 .slprod-dash table.slprod-table tr:hover td { background: var(--subtle-accent, var(--subtle-fg)); }
-.slprod-dash table.slprod-table td.slprod-today, .slprod-dash table.slprod-table th.slprod-today { background: var(--highlight-color); }
+/* day columns, same as the report: (UOM) yellow, (Kg) green + bold, separator per day, today framed */
+.slprod-dash table.slprod-table th.slprod-day-uom, .slprod-dash table.slprod-table td.slprod-day-uom { background: var(--bg-yellow); }
+.slprod-dash table.slprod-table th.slprod-day-kg, .slprod-dash table.slprod-table td.slprod-day-kg { background: var(--bg-green); font-weight: 700; }
+.slprod-dash table.slprod-table .slprod-day-start { border-left: 2px solid var(--dark-border-color); }
+.slprod-dash table.slprod-table .slprod-today-uom { box-shadow: inset 2px 0 0 var(--btn-primary); }
+.slprod-dash table.slprod-table .slprod-today-kg { box-shadow: inset -2px 0 0 var(--btn-primary); }
+.slprod-dash table.slprod-table th.slprod-today-uom { box-shadow: inset 2px 0 0 var(--btn-primary), inset 0 2px 0 var(--btn-primary); }
+.slprod-dash table.slprod-table th.slprod-today-kg { box-shadow: inset -2px 0 0 var(--btn-primary), inset 0 2px 0 var(--btn-primary); }
 .slprod-dash .slprod-progress { display: flex; align-items: center; gap: 6px; min-width: 120px; }
 .slprod-dash .slprod-progress-track { flex: 1; height: 6px; background: var(--subtle-fg); border-radius: 3px; overflow: hidden; }
 .slprod-dash .slprod-progress-bar { height: 100%; border-radius: 3px; }

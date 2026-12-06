@@ -59,7 +59,18 @@ weight later does not rewrite past entries or forecasts.
   tooltip), *Default UOM* (only the (UOM) columns) or *Kg* (only the (Kg) columns). Day columns are
   coloured by type on header and cells: (UOM) = output in the item's UOM, yellow; (Kg) = converted
   to kg, green + bold; a 2 px separator starts each day's pair; today's pair is framed with a 2 px
-  primary-colour outline. A legend line above the grid explains this.
+  primary-button-colour outline (`--btn-primary`, visible in light and dark). A legend line above
+  the grid explains this:
+
+  | Colour | Column | Meaning |
+  |---|---|---|
+  | yellow, normal | `1 Dec (UOM)` | that day's output in the item's own UOM (Nos or Kg) |
+  | green, **bold** | `1 Dec (Kg)` | the same output converted to kg: qty × weight (g) / 1000, for any UOM (as in the Excel) |
+  | 2 px outline | today's pair | the current day (only when the selected month is the current month) |
+
+  Kg-UOM items show the same number in both columns unless their weight is not 1000 g (7 such
+  items, see *Data issues to fix in Item master*). Section and Grand Total rows have no (UOM) day totals
+  (mixed UOMs are never added); their (Kg) cells carry the kg totals in the row tint.
   Blank, not zero: total rows leave Weight, Sales Forecast (UOM), Opening (UOM), Total Qty and
   day Qty cells empty (never mixed-UOM sums); item rows show empty cells instead of 0 (Weight is
   always shown, 0 in red = data issue). Nos and Kg-UOM totals have their own columns
@@ -70,7 +81,8 @@ weight later does not rewrite past entries or forecasts.
   their row tint across the day columns. Item Code and Description are frozen. Excel export
   carries raw values in the displayed order (no formatting markup, empty cells stay empty).
 - **Production Dashboard** page (`/desk/production-dashboard`): KPI cards, section cards,
-  3 charts, searchable/sortable item table, auto-refresh every 5 minutes.
+  3 charts, searchable/sortable item table, auto-refresh every 5 minutes. *Show Daily Columns*
+  adds the same `1 Dec (UOM)` / `1 Dec (Kg)` day pairs, colours and today outline as the report.
 - **Production** workspace + sidebar with 3 number cards (Today's Output Kg, MTD Output Kg,
   MTD Achievement %).
 

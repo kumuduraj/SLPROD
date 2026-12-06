@@ -39,7 +39,7 @@
 	];
 	// Day columns: (UOM) = output in the item's UOM, (Kg) = converted to kg.
 	const DAY_COLORS = { qty: "var(--bg-yellow)", kg: "var(--bg-green)" };
-	const TODAY_LINE = "var(--primary)";
+	const TODAY_LINE = "var(--btn-primary)";
 	const PANEL_STATE_KEY = "slprod.daily_production_summary.panel_collapsed";
 	const ACTIVE_CLASS = "slprod-dps-active";
 

@@ -376,19 +376,36 @@ class SLProdDashboard {
 			{ field: "output_kg", label: __("Output Kg"), num: 1 },
 		];
 		if (this.show_days) {
+			// same day columns as the Daily Production Summary report: "1 Dec (UOM)" = output in
+			// the item's UOM (yellow), "1 Dec (Kg)" = converted to kg (green, bold)
 			for (let day = 1; day <= d.days_in_month; day++) {
-				cols.push({
-					field: `day_${day}`,
-					label: d.day_labels[String(day)],
-					num: 1,
-					day,
-					today: d.kpis.today_in_month && d.kpis.today_day === day,
-				});
+				const month = (d.day_labels[String(day)] || "").split("-")[1] || "";
+				const today = d.kpis.today_in_month && d.kpis.today_day === day;
+				const title = SLProdDashboard.day_title(d.year, d.month_no, day);
+				cols.push(
+					{ field: `day_${day}`, label: `${day} ${month} (${__("UOM")})`, num: 1, day, kind: "uom", today, title },
+					{ field: `day_kg_${day}`, label: `${day} ${month} (${__("Kg")})`, num: 1, day, kind: "kg", today, title }
+				);
 			}
 		}
 		cols.push({ field: "balance_kg", label: __("Balance Kg"), num: 1 });
 		cols.push({ field: "achievement_pct", label: "%", num: 1, progress: 1 });
 		return cols;
+	}
+
+	static day_title(year, month_no, day) {
+		// e.g. "Tuesday, 1 December 2026"
+		const date = new Date(year, month_no - 1, day);
+		return window.moment ? moment(date).format("dddd, D MMMM YYYY") : date.toDateString();
+	}
+
+	static day_class(c) {
+		if (!c.kind) return "";
+		return [
+			`slprod-day-${c.kind}`,
+			c.kind === "uom" ? "slprod-day-start" : "",
+			c.today ? `slprod-today-${c.kind}` : "",
+		].join(" ");
 	}
 
 	render_table() {
@@ -417,8 +434,9 @@ class SLProdDashboard {
 		const head = cols
 			.map((c) => {
 				const arrow = this.sort.field === c.field ? (this.sort.dir > 0 ? " ▲" : " ▼") : "";
-				const cls = [c.num ? "num" : "", c.today ? "slprod-today" : ""].join(" ");
-				return `<th class="${cls}" data-field="${c.field}">${S.esc(c.label)}${arrow}</th>`;
+				const cls = [c.num ? "num" : "", S.day_class(c)].join(" ");
+				const title = c.title ? ` title="${S.esc(c.title)}"` : "";
+				return `<th class="${cls}" data-field="${c.field}"${title}>${S.esc(c.label)}${arrow}</th>`;
 			})
 			.join("");
 
@@ -426,7 +444,7 @@ class SLProdDashboard {
 			.map((r) => {
 				const cells = cols.map((c) => {
 					const v = r[c.field];
-					const cls = [c.num ? "num" : "", c.today ? "slprod-today" : ""].join(" ");
+					const cls = [c.num ? "num" : "", S.day_class(c)].join(" ");
 					if (c.progress) {
 						if (!r.forecast_kg) return `<td class="${cls}"><span class="slprod-flag">—</span></td>`;
 						const status = S.status(v);
@@ -436,7 +454,7 @@ class SLProdDashboard {
 							<span class="slprod-${status}">${S.num(v, 1)}%</span></div></td>`;
 					}
 					if (c.num) {
-						const decimals = c.field.endsWith("_kg") || r.uom !== "Nos" ? 2 : 0;
+						const decimals = c.field.endsWith("_kg") || c.kind === "kg" || r.uom !== "Nos" ? 2 : 0;
 						const text = c.day && !v ? "" : S.num(v || 0, decimals);
 						return `<td class="${cls}">${text}</td>`;
 					}
