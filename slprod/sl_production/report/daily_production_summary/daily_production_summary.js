@@ -157,6 +157,19 @@
 			.filter(Boolean)
 			.join(",");
 
+	// Weekday tooltip on day headers, e.g. "Tuesday, 1 December 2026".
+	let day_title_observer = null;
+	const set_day_titles = (datatable) => {
+		datatable.datamanager.getColumns().forEach((column) => {
+			if (!column.day_title) return;
+			const header = datatable.header.querySelector(`.dt-cell--header-${column.colIndex}`);
+			if (!header) return;
+			[header, header.querySelector(".dt-cell__content")].forEach((el) => {
+				if (el && el.getAttribute("title") !== column.day_title) el.setAttribute("title", column.day_title);
+			});
+		});
+	};
+
 	// Column colours for the header AND every cell of a day column, generated per render
 	// because the column indexes depend on Show Daily As. Section / Grand Total rows paint
 	// their own tint on top (fill()), so the row tint wins there.
@@ -187,13 +200,14 @@
 				rules.push(`${cell}:not(.dt-cell--filter) { box-shadow: ${edge_shadow(edges)}; }`);
 				rules.push(`${cell}.dt-cell--header { box-shadow: ${edge_shadow(edges, true)}; }`);
 			}
-			// weekday tooltip on the header, e.g. "Tuesday, 1 December 2026"
-			if (column.day_title) {
-				const $header = $(datatable.header).find(`.dt-cell--header-${column.colIndex}`);
-				$header.attr("title", column.day_title);
-				$header.find(".dt-cell__content").attr("title", column.day_title);
-			}
 		});
+		set_day_titles(datatable);
+		// the datatable re-renders header cells (e.g. on sort) and resets their title
+		if (day_title_observer) day_title_observer.disconnect();
+		if (window.MutationObserver && datatable.header) {
+			day_title_observer = new MutationObserver(() => set_day_titles(datatable));
+			day_title_observer.observe(datatable.header, { childList: true, subtree: true });
+		}
 		ensure_style();
 		$("#slprod-dps-daycols").remove();
 		$(`<style id="slprod-dps-daycols">${rules.join("\n")}</style>`).appendTo(document.head);
@@ -274,6 +288,8 @@
 			if (!(route[0] === "query-report" && route[1] === REPORT)) {
 				remove_panel();
 				$("#slprod-dps-daycols").remove();
+				if (day_title_observer) day_title_observer.disconnect();
+				day_title_observer = null;
 			}
 		});
 	};

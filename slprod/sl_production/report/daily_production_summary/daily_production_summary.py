@@ -35,7 +35,8 @@ MODE_UOM = "Default UOM"
 MODE_KG = "Kg"
 MODES = (MODE_QTY_KG, MODE_UOM, MODE_KG)
 GRAND_TOTAL_KEY = "__grand_total__"
-DAY_WIDTH = 95
+# wide enough for the label + the header's sort/dropdown area (95 px truncated "20 Dec (UOM)")
+DAY_WIDTH = {"qty": 125, "kg": 115}
 
 
 def execute(filters=None):
@@ -95,7 +96,7 @@ def get_columns(summary, mode):
 		number("opening_qty", _("Opening (UOM)"), 135),
 	]
 	for fieldname, label, kind, date in day_columns(summary, mode):
-		column = number(fieldname, label, DAY_WIDTH)
+		column = number(fieldname, label, DAY_WIDTH[kind])
 		column.update({"day_kind": kind, "day_title": day_title(date)})  # used by the report JS
 		columns.append(column)
 	columns += [
