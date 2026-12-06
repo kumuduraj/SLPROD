@@ -1,0 +1,18 @@
+[
+ {
+  "desk_access": 1,
+  "disabled": 0,
+  "doctype": "Role",
+  "name": "Production User",
+  "role_name": "Production User",
+  "two_factor_auth": 0
+ },
+ {
+  "desk_access": 1,
+  "disabled": 0,
+  "doctype": "Role",
+  "name": "Production Manager",
+  "role_name": "Production Manager",
+  "two_factor_auth": 0
+ }
+]

@@ -279,3 +279,23 @@ app_license = "mit"
 # List of apps whose translatable strings should be excluded from this app's translations.
 # ignore_translatable_strings_from = []
 
+
+# ---------------------------------------------------------------------------
+# SL Production
+# ---------------------------------------------------------------------------
+
+doc_events = {
+	"Item": {
+		"validate": "slprod.overrides.item.validate",
+	},
+}
+
+# Roles, Item custom fields and Item permissions are shipped as fixtures.
+# Item permissions: Custom DocPerm replaces ALL standard Item DocPerms once any row exists,
+# so fixtures/custom_docperm.json carries a full copy of ERPNext 16.62.0 Item perms
+# plus the Production User / Production Manager rows.
+fixtures = [
+	{"dt": "Role", "filters": [["name", "in", ["Production User", "Production Manager"]]]},
+	{"dt": "Custom Field", "filters": [["module", "=", "SL Production"]]},
+	{"dt": "Custom DocPerm", "filters": [["parent", "=", "Item"]]},
+]
