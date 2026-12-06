@@ -22,6 +22,8 @@ hold converted kg; the Nos and Kg-UOM sides have their own columns. Item Weight 
 shown (0 = data issue, highlighted by the JS).
 """
 
+import datetime
+
 import frappe
 from frappe import _
 
@@ -33,7 +35,7 @@ MODE_UOM = "Default UOM"
 MODE_KG = "Kg"
 MODES = (MODE_QTY_KG, MODE_UOM, MODE_KG)
 GRAND_TOTAL_KEY = "__grand_total__"
-DAY_WIDTH = 80
+DAY_WIDTH = 95
 
 
 def execute(filters=None):
@@ -55,15 +57,22 @@ def execute(filters=None):
 
 
 def day_columns(summary, mode):
-	"""(fieldname, label, kind) per day; kind is 'qty' or 'kg'. Labels "01 Qty" / "01 Kg"
-	(the month is in the filters)."""
+	"""(fieldname, label, kind, date) per day; kind is 'qty' (output in the item's UOM) or 'kg'.
+	Labels "1 Dec (UOM)" / "1 Dec (Kg)", month from the filter."""
 	columns = []
 	for d in range(1, summary["days_in_month"] + 1):
+		date = datetime.date(summary["year"], summary["month_no"], d)
+		day = f"{d} {_(date.strftime('%b'))}"
 		if mode in (MODE_QTY_KG, MODE_UOM):
-			columns.append((f"day_{d}", f"{d:02d} {_('Qty')}", "qty"))
+			columns.append((f"day_{d}", f"{day} ({_('UOM')})", "qty", date))
 		if mode in (MODE_QTY_KG, MODE_KG):
-			columns.append((f"day_kg_{d}", f"{d:02d} {_('Kg')}", "kg"))
+			columns.append((f"day_kg_{d}", f"{day} ({_('Kg')})", "kg", date))
 	return columns
+
+
+def day_title(date):
+	"""Header tooltip, e.g. "Tuesday, 1 December 2026"."""
+	return f"{_(date.strftime('%A'))}, {date.day} {_(date.strftime('%B'))} {date.year}"
 
 
 def number(fieldname, label, width, precision=2, fieldtype="Float"):
@@ -85,8 +94,10 @@ def get_columns(summary, mode):
 		number("forecast_kg", _("Sales Forecast Kg"), 160),
 		number("opening_qty", _("Opening (UOM)"), 135),
 	]
-	for fieldname, label, _kind in day_columns(summary, mode):
-		columns.append(number(fieldname, label, DAY_WIDTH))
+	for fieldname, label, kind, date in day_columns(summary, mode):
+		column = number(fieldname, label, DAY_WIDTH)
+		column.update({"day_kind": kind, "day_title": day_title(date)})  # used by the report JS
+		columns.append(column)
 	columns += [
 		number("output_qty", _("Total Qty"), 110),
 		number("output_kg", _("Total Kg"), 115),
@@ -159,7 +170,7 @@ def get_data(summary, mode, fieldnames):
 				"_today_day": today_day,
 				"_has_forecast": 1 if row["forecast_kg"] else 0,
 			}
-			for fieldname, _label, _kind in days:
+			for fieldname, _label, _kind, _date in days:
 				line[fieldname] = blank(row[fieldname])
 			data.append(line)
 
@@ -194,7 +205,7 @@ def total_line(totals, label, section, key, days, today_day):
 		"_today_day": today_day,
 		"_has_forecast": 1 if totals["forecast_kg"] else 0,
 	}
-	for fieldname, _label, kind in days:
+	for fieldname, _label, kind, _date in days:
 		if kind == "kg":
 			line[fieldname] = blank(totals["day_kg"][int(fieldname.rsplit("_", 1)[1])])
 	return line

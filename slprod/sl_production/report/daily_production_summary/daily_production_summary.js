@@ -37,6 +37,9 @@
 		["forecast_kg_uom", __("Forecast (Kg UOM)"), 2],
 		["output_kg_uom", __("Output (Kg UOM)"), 2],
 	];
+	// Day columns: (UOM) = output in the item's UOM, (Kg) = converted to kg.
+	const DAY_COLORS = { qty: "var(--bg-yellow)", kg: "var(--bg-green)" };
+	const TODAY_LINE = "var(--primary)";
 	const PANEL_STATE_KEY = "slprod.daily_production_summary.panel_collapsed";
 	const ACTIVE_CLASS = "slprod-dps-active";
 
@@ -84,6 +87,11 @@
 		border: 0; background: transparent; color: var(--text-color); padding: 0 4px 0 0;
 		cursor: pointer; display: inline-flex; align-items: center; gap: 4px; font-weight: 600;
 	}
+	.slprod-dps-legend {
+		margin: 0 15px 6px; color: var(--text-muted); font-size: var(--text-xs);
+		white-space: nowrap; overflow-x: auto;
+	}
+	.slprod-dps-legend__sep { margin: 0 8px; }
 	@media print { .slprod-dps-panel { display: none !important; } }
 	`;
 
@@ -127,6 +135,82 @@
 		const rank = root_rank(row);
 		if (NUMERIC.includes(column.fieldtype)) return order === "desc" ? -rank : rank;
 		return "\u0000" + String.fromCharCode(65 + (order === "desc" ? 10 - rank * 2 : rank * 2));
+	};
+
+	const day_of = (fieldname) => {
+		const m = fieldname.match(DAY_KG) || fieldname.match(DAY_QTY);
+		return m ? cint(m[1]) : null;
+	};
+	const show_daily_as = () =>
+		(frappe.query_report.get_filter_value && frappe.query_report.get_filter_value("show_daily_as")) || "Qty + Kg";
+	// Today's pair is framed: left edge on the first column of the day, right edge on the last.
+	const today_edges = (fieldname) => {
+		if (show_daily_as() !== "Qty + Kg") return ["left", "right"];
+		return DAY_KG.test(fieldname) ? ["right"] : ["left"];
+	};
+	const edge_shadow = (edges, top = false) =>
+		[
+			edges.includes("left") ? `inset 2px 0 0 ${TODAY_LINE}` : "",
+			edges.includes("right") ? `inset -2px 0 0 ${TODAY_LINE}` : "",
+			top ? `inset 0 2px 0 ${TODAY_LINE}` : "",
+		]
+			.filter(Boolean)
+			.join(",");
+
+	// Column colours for the header AND every cell of a day column, generated per render
+	// because the column indexes depend on Show Daily As. Section / Grand Total rows paint
+	// their own tint on top (fill()), so the row tint wins there.
+	const style_day_columns = (datatable) => {
+		const dm = datatable && datatable.datamanager;
+		if (!dm) return;
+		const scope = `.${ACTIVE_CLASS} .report-wrapper`;
+		const pairs = show_daily_as() === "Qty + Kg";
+		const data = frappe.query_report.data || [];
+		const today_day = cint((data[0] || {})._today_day);
+		const rules = [];
+		dm.getColumns().forEach((column) => {
+			const fieldname = column.fieldname || column.id || "";
+			const day = day_of(fieldname);
+			if (!day) return;
+			const kind = DAY_KG.test(fieldname) ? "kg" : "qty";
+			const cell = `${scope} .dt-cell--col-${column.colIndex}`;
+			rules.push(
+				`${cell}:not(.dt-cell--filter) { background-color: ${DAY_COLORS[kind]};${
+					kind === "kg" ? " font-weight: 700;" : ""
+				} }`
+			);
+			if (pairs && kind === "qty") {
+				rules.push(`${cell} { border-left: 2px solid var(--dark-border-color); }`);
+			}
+			if (day === today_day) {
+				const edges = today_edges(fieldname);
+				rules.push(`${cell}:not(.dt-cell--filter) { box-shadow: ${edge_shadow(edges)}; }`);
+				rules.push(`${cell}.dt-cell--header { box-shadow: ${edge_shadow(edges, true)}; }`);
+			}
+			// weekday tooltip on the header, e.g. "Tuesday, 1 December 2026"
+			if (column.day_title) {
+				const $header = $(datatable.header).find(`.dt-cell--header-${column.colIndex}`);
+				$header.attr("title", column.day_title);
+				$header.find(".dt-cell__content").attr("title", column.day_title);
+			}
+		});
+		ensure_style();
+		$("#slprod-dps-daycols").remove();
+		$(`<style id="slprod-dps-daycols">${rules.join("\n")}</style>`).appendTo(document.head);
+	};
+
+	const swatch = (bg, border = "1px solid var(--border-color)") =>
+		`<span style="display:inline-block;width:14px;height:12px;border-radius:3px;background:${bg};` +
+		`border:${border};vertical-align:-2px;margin-right:4px"></span>`;
+
+	const render_legend = (report) => {
+		const mode = show_daily_as();
+		const parts = [];
+		if (mode !== "Kg") parts.push(swatch(DAY_COLORS.qty) + __("Day output in item UOM (Nos/Kg)"));
+		if (mode !== "Default UOM") parts.push(swatch(DAY_COLORS.kg) + `<b>${__("Day output converted to Kg")}</b>`);
+		parts.push(swatch("transparent", `2px solid ${TODAY_LINE}`) + __("outline = today"));
+		$(`<div class="slprod-dps-legend">${parts.join('<span class="slprod-dps-legend__sep">·</span>')}</div>`)
+			.insertBefore(report.$report);
 	};
 
 	// The datatable sizes its row counter from the text width + 22 px, which truncates
@@ -174,7 +258,7 @@
 	const remove_panel = () => {
 		if (panel_observer) panel_observer.disconnect();
 		panel_observer = null;
-		$(".slprod-dps-panel").remove();
+		$(".slprod-dps-panel, .slprod-dps-legend").remove();
 		$(`.${ACTIVE_CLASS}`).each((_, el) => el.style.removeProperty("--slprod-panel-h"));
 		$(`.${ACTIVE_CLASS}`).removeClass(ACTIVE_CLASS);
 	};
@@ -187,7 +271,10 @@
 		// and the scoped styles as soon as another route is shown.
 		frappe.router.on("change", () => {
 			const route = frappe.get_route();
-			if (!(route[0] === "query-report" && route[1] === REPORT)) remove_panel();
+			if (!(route[0] === "query-report" && route[1] === REPORT)) {
+				remove_panel();
+				$("#slprod-dps-daycols").remove();
+			}
 		});
 	};
 
@@ -217,6 +304,7 @@
 
 		ensure_style();
 		hook_route();
+		render_legend(report);
 		const collapsed = panel_collapsed();
 		const head = PANEL_COLUMNS.map(([, label]) => `<th>${frappe.utils.escape_html(label)}</th>`);
 		const $panel = $(`
@@ -317,6 +405,7 @@
 
 		after_datatable_render(datatable) {
 			fit_row_counter(datatable);
+			style_day_columns(datatable);
 		},
 
 		after_refresh(report) {
@@ -375,15 +464,12 @@
 				bg = section_colors(data._section)[0];
 				value = `<b>${value}</b>`;
 				style = "font-size:var(--text-md);";
-			} else if (day_kg && flt(data[fieldname]) > 0) {
-				bg = "var(--bg-green)";
 			}
 
+			// item rows get column colour + today's outline from the per-render stylesheet; tinted
+			// rows cover the cell with fill(), so they repeat today's outline themselves
 			const is_today = day && data._today_day && day === cint(data._today_day);
-			if (is_today && !bg) bg = "var(--highlight-color)";
-			if (is_today) {
-				style += "box-shadow:inset 0 2px 0 var(--primary-color),inset 0 -2px 0 var(--primary-color);";
-			}
+			if (is_today && bg) style += `box-shadow:${edge_shadow(today_edges(fieldname))};`;
 
 			return bg || style ? fill(value, bg, style) : value;
 		},

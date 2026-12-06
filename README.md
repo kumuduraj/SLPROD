@@ -55,15 +55,19 @@ weight later does not rewrite past entries or forecasts.
   Forecast/Output (Kg UOM). It follows the report filters, comes from the same server response
   (nothing is re-summed in the browser), collapses to the Grand Total row (chevron, remembered in
   the browser), scrolls sideways on narrow screens and is hidden in print.
-  *Show Daily As*: **Qty + Kg** (default — `01 Qty` / `01 Kg` per day), *Default UOM* or *Kg*.
+  *Show Daily As*: **Qty + Kg** (default — `1 Dec (UOM)` / `1 Dec (Kg)` per day, weekday as header
+  tooltip), *Default UOM* (only the (UOM) columns) or *Kg* (only the (Kg) columns). Day columns are
+  coloured by type on header and cells: (UOM) = output in the item's UOM, yellow; (Kg) = converted
+  to kg, green + bold; a 2 px separator starts each day's pair; today's pair is framed with a 2 px
+  primary-colour outline. A legend line above the grid explains this.
   Blank, not zero: total rows leave Weight, Sales Forecast (UOM), Opening (UOM), Total Qty and
   day Qty cells empty (never mixed-UOM sums); item rows show empty cells instead of 0 (Weight is
   always shown, 0 in red = data issue). Nos and Kg-UOM totals have their own columns
   (*Forecast Nos, Output Nos, Forecast (Kg UOM), Output (Kg UOM)*). Colours use theme variables
   only (light/dark): section rows tinted (Process Meat blue, Crumb orange, (No Section) purple,
   Grand Total grey + bold), a 4 px section band on each item's frozen *Item Code* cell, section pill,
-  achievement pill (< 50 % red, 50–89 % amber, ≥ 90 % green), production days tinted green,
-  today's day column(s) highlighted. Item Code and Description are frozen. Excel export
+  achievement pill (< 50 % red, 50–89 % amber, ≥ 90 % green); section and Grand Total rows keep
+  their row tint across the day columns. Item Code and Description are frozen. Excel export
   carries raw values in the displayed order (no formatting markup, empty cells stay empty).
 - **Production Dashboard** page (`/desk/production-dashboard`): KPI cards, section cards,
   3 charts, searchable/sortable item table, auto-refresh every 5 minutes.
