@@ -9,12 +9,6 @@
     "parentfield": "roles",
     "parenttype": "Role Profile",
     "role": "Production User"
-   },
-   {
-    "doctype": "Has Role",
-    "parentfield": "roles",
-    "parenttype": "Role Profile",
-    "role": "Maintenance User"
    }
   ]
  },

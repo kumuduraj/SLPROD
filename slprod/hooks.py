@@ -292,9 +292,9 @@ doc_events = {
 
 # Roles, Role Profiles and Item custom fields are shipped as fixtures.
 # No Custom DocPerm on any standard DocType: Item keeps ERPNext's standard permissions.
-# Item access comes from a standard role inside each Role Profile:
-#   Production User    = Production User + Maintenance User (narrowest standard role with read on Item)
-#   Production Manager = Production Manager + Item Manager
+#   Production User    = Production User only (no ERPNext role). Item access goes through
+#                        slprod.api.item (item_query / get_item_details), gated on slprod doctypes.
+#   Production Manager = Production Manager + Item Manager (maintains Weight/Section/Category on Item)
 fixtures = [
 	{"dt": "Role", "filters": [["name", "in", ["Production User", "Production Manager"]]]},
 	{"dt": "Role Profile", "filters": [["name", "in", ["Production User", "Production Manager"]]]},
