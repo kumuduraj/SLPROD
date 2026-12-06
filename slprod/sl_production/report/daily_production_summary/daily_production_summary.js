@@ -2,6 +2,7 @@
 // For license information, please see license.txt
 
 (() => {
+	const REPORT = "Daily Production Summary";
 	const MONTHS = [
 		"January", "February", "March", "April", "May", "June",
 		"July", "August", "September", "October", "November", "December",
@@ -9,20 +10,77 @@
 	const today = frappe.datetime.str_to_obj(frappe.datetime.get_today());
 
 	// Theme variables only, so light and dark (nexus_theme) both work.
-	// [tint/band, text] per section; "" = (No Section).
+	// [tint/band, text, css suffix] per section; "" = (No Section).
 	const SECTION_COLORS = {
-		"Process Meat": ["var(--bg-blue)", "var(--text-on-blue)"],
-		Crumb: ["var(--bg-orange)", "var(--text-on-orange)"],
-		"": ["var(--bg-purple)", "var(--text-on-purple)"],
+		"Process Meat": ["var(--bg-blue)", "var(--text-on-blue)", "pm"],
+		Crumb: ["var(--bg-orange)", "var(--text-on-orange)", "crumb"],
+		"": ["var(--bg-purple)", "var(--text-on-purple)", "none"],
 	};
 	const GRAND_TOTAL_BG = "var(--bg-gray)";
 	// Fixed order of the root rows, whatever the sort.
 	const ROOT_RANK = { "Process Meat": 0, Crumb: 1, "": 2 };
 	const GRAND_TOTAL_RANK = 3;
-	const FROZEN = ["row_no", "item_code", "item_name"];
+	const FROZEN = ["item_code", "item_name"];
 	const NUMERIC = ["Int", "Float", "Percent", "Currency"];
 	const DAY_KG = /^day_kg_(\d+)$/;
 	const DAY_QTY = /^day_(\d+)$/;
+
+	// Totals panel (sticky at the bottom of the page): [key, label, decimals | "pct"].
+	const PANEL_COLUMNS = [
+		["forecast_kg", __("Forecast Kg"), 2],
+		["output_kg", __("Output Kg"), 2],
+		["balance_kg", __("To be Produced Kg"), 2],
+		["achievement_pct", __("Achievement %"), "pct"],
+		["today_kg", __("Today Kg"), 2],
+		["forecast_nos", __("Forecast Nos"), 0],
+		["output_nos", __("Output Nos"), 0],
+		["forecast_kg_uom", __("Forecast (Kg UOM)"), 2],
+		["output_kg_uom", __("Output (Kg UOM)"), 2],
+	];
+	const PANEL_STATE_KEY = "slprod.daily_production_summary.panel_collapsed";
+	const ACTIVE_CLASS = "slprod-dps-active";
+
+	const STYLE = `
+	/* 4 px section band on the frozen Item Code cell (full cell height) */
+	.${ACTIVE_CLASS} .dt-cell:has(.slprod-band--pm) { box-shadow: inset 4px 0 0 var(--bg-blue); }
+	.${ACTIVE_CLASS} .dt-cell:has(.slprod-band--crumb) { box-shadow: inset 4px 0 0 var(--bg-orange); }
+	.${ACTIVE_CLASS} .dt-cell:has(.slprod-band--none) { box-shadow: inset 4px 0 0 var(--bg-purple); }
+	/* the grid gives up exactly the panel's height, so the panel never covers its last row */
+	.${ACTIVE_CLASS} .report-wrapper .dt-scrollable {
+		height: max(200px, calc(100vh - 240px - var(--slprod-panel-h, 0px))) !important;
+	}
+	@media (max-width: 767.98px) {
+		.${ACTIVE_CLASS} .report-wrapper .dt-scrollable {
+			height: max(200px, calc(100vh - 260px - var(--slprod-panel-h, 0px))) !important;
+		}
+	}
+	.slprod-dps-panel {
+		position: sticky; bottom: 0; z-index: 5;
+		margin: 0 15px 8px; background: var(--card-bg); color: var(--text-color);
+		border: 1px solid var(--border-color); border-radius: var(--border-radius-md);
+		box-shadow: var(--shadow-md); font-size: var(--text-sm);
+	}
+	.slprod-dps-panel__scroll { overflow-x: auto; border-radius: inherit; }
+	.slprod-dps-panel table { width: 100%; border-collapse: separate; border-spacing: 0; white-space: nowrap; }
+	.slprod-dps-panel th, .slprod-dps-panel td {
+		padding: 4px 10px; border-bottom: 1px solid var(--border-color); text-align: right;
+		font-feature-settings: "tnum";
+	}
+	.slprod-dps-panel tr:last-child td { border-bottom: 0; }
+	.slprod-dps-panel th { color: var(--text-muted); font-weight: 500; background: var(--card-bg); }
+	.slprod-dps-panel th:first-child, .slprod-dps-panel td:first-child {
+		text-align: left; position: sticky; left: 0; z-index: 1; background: inherit;
+	}
+	.slprod-dps-panel th:first-child { background: var(--card-bg); }
+	.slprod-dps-panel tr { background: var(--card-bg); }
+	.slprod-dps-panel tr[data-row-type="total"] { font-weight: 700; }
+	.slprod-dps-panel.is-collapsed tr[data-row-type="section"] { display: none; }
+	.slprod-dps-panel__toggle {
+		border: 0; background: transparent; color: var(--text-color); padding: 0 4px 0 0;
+		cursor: pointer; display: inline-flex; align-items: center; gap: 4px; font-weight: 600;
+	}
+	@media print { .slprod-dps-panel { display: none !important; } }
+	`;
 
 	const section_colors = (section) => SECTION_COLORS[section || ""] || SECTION_COLORS[""];
 	const is_empty = (value) => value === null || value === undefined || value === "";
@@ -51,13 +109,9 @@
 		`<div style="background:${bg || "transparent"};margin:calc(-1 * var(--dt-spacer-2));` +
 		`padding:var(--dt-spacer-2);height:calc(100% + 2 * var(--dt-spacer-2));${extra}">${html}</div>`;
 
-	// 4 px section band on the frozen "No" cell (a sticky cell, so it is the containing block).
-	const band = (color) =>
-		`<span style="position:absolute;left:0;top:0;bottom:0;width:4px;background:${color}"></span>`;
-
 	// Sort hook: root rows (sections + Grand Total) get a fixed, direction-aware rank so they
 	// keep the same order under asc and desc; items sort normally inside their section
-	// (the v16 datatable sorts tree siblings only among themselves).
+	// (the v16 datatable sorts tree siblings only among themselves). No sort = Excel order.
 	const make_sort_value = (column) => (cell) => {
 		const data = frappe.query_report.data || [];
 		const row = data[cell.rowIndex];
@@ -75,7 +129,118 @@
 		if (rowmanager) rowmanager[action]();
 	};
 
-	frappe.query_reports["Daily Production Summary"] = {
+	// ---- totals panel ------------------------------------------------------------------
+	const panel_collapsed = () => {
+		try {
+			return localStorage.getItem(PANEL_STATE_KEY) === "1";
+		} catch (e) {
+			return false;
+		}
+	};
+	const set_panel_collapsed = (flag) => {
+		try {
+			localStorage.setItem(PANEL_STATE_KEY, flag ? "1" : "0");
+		} catch (e) {
+			// private mode / storage disabled: the state just is not remembered
+		}
+	};
+
+	const ensure_style = () => {
+		if (document.getElementById("slprod-dps-style")) return;
+		$(`<style id="slprod-dps-style">${STYLE}</style>`).appendTo(document.head);
+	};
+
+	let panel_observer = null;
+	const remove_panel = () => {
+		if (panel_observer) panel_observer.disconnect();
+		panel_observer = null;
+		$(".slprod-dps-panel").remove();
+		$(`.${ACTIVE_CLASS}`).each((_, el) => el.style.removeProperty("--slprod-panel-h"));
+		$(`.${ACTIVE_CLASS}`).removeClass(ACTIVE_CLASS);
+	};
+
+	let route_hooked = false;
+	const hook_route = () => {
+		if (route_hooked) return;
+		route_hooked = true;
+		// frappe.query_report is one page object reused for every report: drop the panel
+		// and the scoped styles as soon as another route is shown.
+		frappe.router.on("change", () => {
+			const route = frappe.get_route();
+			if (!(route[0] === "query-report" && route[1] === REPORT)) remove_panel();
+		});
+	};
+
+	const panel_value = (value, decimals) => {
+		if (is_empty(value)) return "—";
+		if (decimals === "pct") {
+			return achievement_pill(`${format_number(value, null, 2)} %`, flt(value));
+		}
+		return format_number(value, null, decimals);
+	};
+
+	const panel_row = (line) => {
+		const bg =
+			line.row_type === "total" ? GRAND_TOTAL_BG : section_colors(line.section)[0];
+		const cells = PANEL_COLUMNS.map(([key, , decimals]) => `<td>${panel_value(line[key], decimals)}</td>`);
+		return (
+			`<tr data-row-type="${line.row_type}" data-key="${frappe.utils.escape_html(line.key)}" style="background:${bg}">` +
+			`<td>${frappe.utils.escape_html(line.label)}</td>${cells.join("")}</tr>`
+		);
+	};
+
+	const render_panel = (report) => {
+		remove_panel();
+		const data = report.data || [];
+		const holder = data.find((row) => row && row._panel);
+		if (!holder || !report.$report) return;
+
+		ensure_style();
+		hook_route();
+		const collapsed = panel_collapsed();
+		const head = PANEL_COLUMNS.map(([, label]) => `<th>${frappe.utils.escape_html(label)}</th>`);
+		const $panel = $(`
+			<div class="slprod-dps-panel${collapsed ? " is-collapsed" : ""}">
+				<div class="slprod-dps-panel__scroll">
+					<table>
+						<thead><tr>
+							<th><button type="button" class="slprod-dps-panel__toggle"
+								aria-expanded="${collapsed ? "false" : "true"}"
+								title="${__("Show / hide section rows")}"></button></th>
+							${head.join("")}
+						</tr></thead>
+						<tbody>${holder._panel.map(panel_row).join("")}</tbody>
+					</table>
+				</div>
+			</div>`);
+
+		const $toggle = $panel.find(".slprod-dps-panel__toggle");
+		const paint_toggle = (is_collapsed) => {
+			$toggle
+				.html(`${frappe.utils.icon(is_collapsed ? "chevron-up" : "chevron-down", "sm")}${__("Totals")}`)
+				.attr("aria-expanded", is_collapsed ? "false" : "true");
+		};
+		paint_toggle(collapsed);
+		$toggle.on("click", () => {
+			const now = !$panel.hasClass("is-collapsed");
+			$panel.toggleClass("is-collapsed", now);
+			set_panel_collapsed(now);
+			paint_toggle(now);
+		});
+
+		$panel.insertAfter(report.$report);
+		const scope = report.page.main.get(0);
+		scope.classList.add(ACTIVE_CLASS);
+		const sync_height = () =>
+			scope.style.setProperty("--slprod-panel-h", `${$panel.get(0).offsetHeight + 8}px`);
+		sync_height();
+		if (window.ResizeObserver) {
+			panel_observer = new ResizeObserver(sync_height);
+			panel_observer.observe($panel.get(0));
+		}
+	};
+
+	frappe.query_reports[REPORT] = {
 		filters: [
 			{
 				fieldname: "year",
@@ -130,6 +295,10 @@
 			report.page.add_inner_button(__("Collapse All"), () => tree_action(report, "collapseAllNodes"));
 		},
 
+		after_refresh(report) {
+			render_panel(report);
+		},
+
 		get_datatable_options(options) {
 			(options.columns || []).forEach((column) => {
 				const fieldname = column.fieldname || column.id;
@@ -158,8 +327,9 @@
 				if (fieldname === "weight_gms" && !flt(data.weight_gms)) {
 					value = `<span style="color:var(--text-on-red);font-weight:600">${value || "0"}</span>`;
 				}
-				if (fieldname === "row_no") {
-					value = band(section_colors(data._section)[0]) + value;
+				if (fieldname === "item_code") {
+					// marker only; the band itself is the cell's inset shadow (see STYLE)
+					value = `<span class="slprod-band slprod-band--${section_colors(data._section)[2]}"></span>${value}`;
 				}
 			}
 			if (fieldname === "achievement_pct" && !is_empty(data.achievement_pct) && data._has_forecast) {

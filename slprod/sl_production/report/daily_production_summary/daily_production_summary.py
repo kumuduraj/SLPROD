@@ -7,7 +7,13 @@ slprod.api.production.get_summary (same source as the dashboard).
 Tree report: each Section is a parent row (indent 0) carrying the section totals, its items
 are children (indent 1); the Grand Total is the last root row. The report JS pins the root rows
 in the order Process Meat, Crumb, (No Section), Grand Total under any sort, so a sort only
-reorders items inside their section. Grand totals are also returned as report_summary cards.
+reorders items inside their section; with no sort the rows are in Excel order (the hidden
+_excel_no key records it, there is no visible "No" column).
+
+Totals panel: the Grand Total row carries a hidden _panel list (section rows + Grand Total with
+kg / Nos / Kg-UOM totals and today's kg), built here from the same get_summary call. The report
+JS shows it as a sticky panel at the bottom of the page; nothing is re-summed in the browser.
+There are no report_summary cards. The Grand Total row stays the last grid row (exports).
 
 Blank, not zero: every row carries every column; a value that is zero or does not apply is
 None (an empty cell, also in exports). Total rows never add quantities of different UOMs:
@@ -44,7 +50,8 @@ def execute(filters=None):
 	)
 	columns = get_columns(summary, mode)
 	data = get_data(summary, mode, [c["fieldname"] for c in columns])
-	return columns, data, None, None, get_report_summary(summary)
+	data[-1]["_panel"] = get_panel(summary)
+	return columns, data, None, None, None
 
 
 def day_columns(summary, mode):
@@ -68,7 +75,6 @@ def number(fieldname, label, width, precision=2, fieldtype="Float"):
 
 def get_columns(summary, mode):
 	columns = [
-		{"fieldname": "row_no", "label": _("No"), "fieldtype": "Int", "width": 70},
 		{"fieldname": "item_code", "label": _("Item Code"), "fieldtype": "Data", "width": 105},
 		{"fieldname": "item_name", "label": _("Description"), "fieldtype": "Data", "width": 260},
 		{"fieldname": "section", "label": _("Section"), "fieldtype": "Data", "width": 125},
@@ -130,7 +136,7 @@ def get_data(summary, mode, fieldnames):
 				"row_key": row["item_code"],
 				"parent_key": section_key(section),
 				"indent": 1,
-				"row_no": number_,
+				"_excel_no": number_,  # Excel order = default (unsorted) order; not a column
 				"item_code": row["item_code"],
 				"item_name": row["item_name"] + (" " + _("(no forecast)") if row["no_forecast"] else ""),
 				"section": row["section"],
@@ -204,35 +210,41 @@ def complete(line, fieldnames):
 	return line
 
 
-def get_report_summary(summary):
-	t = summary["totals"]
+def get_panel(summary):
+	"""Rows of the sticky totals panel: one per section in the (filtered) result, (No Section)
+	only if it has forecast or output, then the Grand Total. Same numbers as the grid's section
+	and Grand Total rows; None = not applicable (no forecast for the month / today not in it)."""
 	has_forecast = not summary["no_forecast"]
-	pct = t["achievement_pct"]
-	if pct is None:
-		indicator = "Grey"
-	elif pct >= 90:
-		indicator = "Green"
-	elif pct >= 50:
-		indicator = "Orange"
-	else:
-		indicator = "Red"
+	kpis = summary["kpis"]
+	today_day = kpis["today_day"] if kpis["today_in_month"] else None
 
-	def fmt(value, precision=2, fieldtype="Float"):
-		if value is None:
-			return "—"
-		return frappe.format_value(value, {"fieldtype": fieldtype, "precision": precision})
+	def r(value, digits=2):
+		return None if value is None else round(value, digits)
 
-	def card(label, value, indicator="Grey"):
-		# pre-formatted text: the summary widget has no precision setting
-		return {"label": label, "value": value, "datatype": "Data", "indicator": indicator}
+	def line(totals, key, label, section, row_type):
+		return {
+			"key": key,
+			"label": label,
+			"section": section,
+			"row_type": row_type,
+			"forecast_kg": r(totals["forecast_kg"]) if has_forecast else None,
+			"output_kg": r(totals["output_kg"]),
+			"balance_kg": r(totals["balance_kg"]) if has_forecast else None,
+			"achievement_pct": r(totals["achievement_pct"])
+			if has_forecast and totals["forecast_kg"]
+			else None,
+			"today_kg": r(totals["day_kg"][today_day]) if today_day else None,
+			"forecast_nos": r(totals["forecast_nos"], 0) if has_forecast else None,
+			"output_nos": r(totals["output_nos"], 0),
+			"forecast_kg_uom": r(totals["forecast_kg_uom"]) if has_forecast else None,
+			"output_kg_uom": r(totals["output_kg_uom"]),
+		}
 
-	return [
-		card(_("Forecast Kg"), fmt(t["forecast_kg"] if has_forecast else None)),
-		card(_("Output Kg"), fmt(t["output_kg"]), "Blue"),
-		card(_("To be Produced Kg"), fmt(t["balance_kg"] if has_forecast else None)),
-		card(_("Achievement %"), fmt(pct, 2, "Percent"), indicator),
-		card(_("Forecast Nos"), fmt(t["forecast_nos"] if has_forecast else None, 0)),
-		card(_("Output Nos"), fmt(t["output_nos"], 0)),
-		card(_("Forecast (Kg UOM)"), fmt(t["forecast_kg_uom"] if has_forecast else None)),
-		card(_("Output (Kg UOM)"), fmt(t["output_kg_uom"])),
-	]
+	activity = ("forecast_kg", "output_kg", "forecast_nos", "output_nos", "forecast_kg_uom", "output_kg_uom")
+	panel = []
+	for s in summary["sections"]:
+		if not s["section"] and not any(s[k] for k in activity):
+			continue
+		panel.append(line(s, section_key(s["section"]), s["label"], s["section"], "section"))
+	panel.append(line(summary["totals"], GRAND_TOTAL_KEY, _("Grand Total"), None, "total"))
+	return panel

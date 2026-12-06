@@ -44,20 +44,26 @@ weight later does not rewrite past entries or forecasts.
 
 ### Report, dashboard, workspace
 - **Daily Production Summary** (Script Report, tree): each **Section is a parent row** carrying
-  its totals, items are its children, the **Grand Total** is the last row (also shown as summary
-  cards above the grid). Root rows always stay in the order Process Meat → Crumb → (No Section)
-  → Grand Total; a column sort reorders items **inside** their section only, and removing the
-  sort restores the Excel order. *Expand All* / *Collapse All* buttons — collapsed shows just the
-  3 sections + Grand Total.
+  its totals, items are its children, the **Grand Total** is the last row (kept for export).
+  Root rows always stay in the order Process Meat → Crumb → (No Section) → Grand Total; a column
+  sort reorders items **inside** their section only, and removing the sort restores the Excel
+  order (there is no visible "No" column; the datatable's row counter is enough).
+  *Expand All* / *Collapse All* buttons — collapsed shows just the 3 sections + Grand Total.
+  **Totals panel** pinned to the bottom of the page (no summary cards): one row per section
+  (Process Meat, Crumb, (No Section) only if it has forecast or output) + Grand Total, with
+  Forecast Kg, Output Kg, To be Produced Kg, Achievement %, Today Kg, Forecast/Output Nos and
+  Forecast/Output (Kg UOM). It follows the report filters, comes from the same server response
+  (nothing is re-summed in the browser), collapses to the Grand Total row (chevron, remembered in
+  the browser), scrolls sideways on narrow screens and is hidden in print.
   *Show Daily As*: **Qty + Kg** (default — `01 Qty` / `01 Kg` per day), *Default UOM* or *Kg*.
   Blank, not zero: total rows leave Weight, Sales Forecast (UOM), Opening (UOM), Total Qty and
   day Qty cells empty (never mixed-UOM sums); item rows show empty cells instead of 0 (Weight is
   always shown, 0 in red = data issue). Nos and Kg-UOM totals have their own columns
   (*Forecast Nos, Output Nos, Forecast (Kg UOM), Output (Kg UOM)*). Colours use theme variables
   only (light/dark): section rows tinted (Process Meat blue, Crumb orange, (No Section) purple,
-  Grand Total grey + bold), a 4 px section band on each item's frozen *No* cell, section pill,
+  Grand Total grey + bold), a 4 px section band on each item's frozen *Item Code* cell, section pill,
   achievement pill (< 50 % red, 50–89 % amber, ≥ 90 % green), production days tinted green,
-  today's day column(s) highlighted. No, Item Code and Description are frozen. Excel export
+  today's day column(s) highlighted. Item Code and Description are frozen. Excel export
   carries raw values in the displayed order (no formatting markup, empty cells stay empty).
 - **Production Dashboard** page (`/desk/production-dashboard`): KPI cards, section cards,
   3 charts, searchable/sortable item table, auto-refresh every 5 minutes.
