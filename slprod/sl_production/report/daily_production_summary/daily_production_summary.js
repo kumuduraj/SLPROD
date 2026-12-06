@@ -45,6 +45,11 @@
 	.${ACTIVE_CLASS} .dt-cell:has(.slprod-band--pm) { box-shadow: inset 4px 0 0 var(--bg-blue); }
 	.${ACTIVE_CLASS} .dt-cell:has(.slprod-band--crumb) { box-shadow: inset 4px 0 0 var(--bg-orange); }
 	.${ACTIVE_CLASS} .dt-cell:has(.slprod-band--none) { box-shadow: inset 4px 0 0 var(--bg-purple); }
+	/* whole-cell tint of the first (tree) column on section / Grand Total rows */
+	.${ACTIVE_CLASS} .dt-cell:has(.slprod-tint--pm) { background-color: var(--bg-blue); }
+	.${ACTIVE_CLASS} .dt-cell:has(.slprod-tint--crumb) { background-color: var(--bg-orange); }
+	.${ACTIVE_CLASS} .dt-cell:has(.slprod-tint--none) { background-color: var(--bg-purple); }
+	.${ACTIVE_CLASS} .dt-cell:has(.slprod-tint--total) { background-color: var(--bg-gray); }
 	/* the grid gives up exactly the panel's height, so the panel never covers its last row */
 	.${ACTIVE_CLASS} .report-wrapper .dt-scrollable {
 		height: max(200px, calc(100vh - 240px - var(--slprod-panel-h, 0px))) !important;
@@ -122,6 +127,21 @@
 		const rank = root_rank(row);
 		if (NUMERIC.includes(column.fieldtype)) return order === "desc" ? -rank : rank;
 		return "\u0000" + String.fromCharCode(65 + (order === "desc" ? 10 - rank * 2 : rank * 2));
+	};
+
+	// The datatable sizes its row counter from the text width + 22 px, which truncates
+	// 3-digit numbers ("3…") with the v16 cell padding. Widen it the way a column resize does.
+	const fit_row_counter = (datatable) => {
+		const dm = datatable && datatable.datamanager;
+		const column = dm && dm.getColumnById("_rowIndex");
+		if (!column) return;
+		const width = String(dm.getRowCount()).length * 9 + 30;
+		if (column.width >= width) return;
+		column.width = width;
+		datatable.columnmanager.setColumnHeaderWidth(column.colIndex);
+		datatable.columnmanager.setColumnWidth(column.colIndex);
+		datatable.style.refreshStickyColumns();
+		datatable.style.setBodyStyle();
 	};
 
 	const tree_action = (report, action) => {
@@ -295,6 +315,10 @@
 			report.page.add_inner_button(__("Collapse All"), () => tree_action(report, "collapseAllNodes"));
 		},
 
+		after_datatable_render(datatable) {
+			fit_row_counter(datatable);
+		},
+
 		after_refresh(report) {
 			render_panel(report);
 		},
@@ -334,6 +358,12 @@
 			}
 			if (fieldname === "achievement_pct" && !is_empty(data.achievement_pct) && data._has_forecast) {
 				value = achievement_pill(value, flt(data.achievement_pct));
+			}
+
+			if (fieldname === "item_code" && type !== "item") {
+				// first (tree) column: tint the whole sticky cell, not a box inside the tree node
+				const suffix = type === "total" ? "total" : section_colors(data._section)[2];
+				return `<span class="slprod-tint slprod-tint--${suffix}"></span>`;
 			}
 
 			let bg = null;
