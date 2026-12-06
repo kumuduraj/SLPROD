@@ -31,3 +31,12 @@ Pre-commit is configured to use the following tools for checking and formatting 
 ### License
 
 mit
+
+## Known limitations
+
+- **Production Users can list Item code + name through the API.** Frappe gives every desk user the
+  automatic *Desk User* role, and standard ERPNext grants that role `select` on Item. So a user holding
+  only the *Production User* profile can call e.g. `/api/resource/Item` or `frappe.desk.reportview.get`
+  and get Item **code and name** back. No other Item fields are returned, Item documents return 403,
+  and there is no desk route to the Item list (`Item` is not in the user's `can_read`). This is standard
+  ERPNext behaviour; slprod adds no permission on Item and ships no Custom DocPerm.
