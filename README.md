@@ -202,7 +202,7 @@ bench --site <site> backup --with-files
 bench --site <site> execute slprod.setup.import_excel.run \
   --kwargs "{'path': '/home/rajerp/cc-tmp/Daily_Production_Summary_Report.xlsx', 'dry_run': 1}"
 # review the plan, then the same with 'dry_run': 0
-bench --site <site> execute slprod.setup.import_excel.verify   # 13 control totals, plain SQL
+bench --site <site> execute slprod.setup.import_excel.verify   # 13 control totals, plain SQL (output: 1-4 Dec only)
 ```
 
 Control totals (Dec 2026): forecast 299,964.50 kg (Process Meat 237,496.45 / Crumb 62,468.05),

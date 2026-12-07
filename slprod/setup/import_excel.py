@@ -402,19 +402,23 @@ def verify():
 	def total(rows, field, **match):
 		return sum(flt(r[field]) for r in rows if all(r[k] == v for k, v in match.items()))
 
+	# the Excel covers 1-4 Dec: output targets count only those days (later entries are real data)
+	excel_days = {datetime.date(YEAR, 12, d) for d in range(1, 5)}
+	out_excel = [r for r in out if r.posting_date in excel_days]
+
 	actual = {
 		"Forecast kg total": total(fc, "kg"),
 		"Forecast kg Process Meat": total(fc, "kg", section="Process Meat"),
 		"Forecast kg Crumb": total(fc, "kg", section="Crumb"),
 		"Forecast Nos (Nos items)": total(fc, "qty", uom="Nos"),
-		"Output kg 1-4 Dec": total(out, "kg"),
-		"Output kg Process Meat": total(out, "kg", section="Process Meat"),
-		"Output kg Crumb": total(out, "kg", section="Crumb"),
-		"Output Nos (Nos items)": total(out, "qty", uom="Nos"),
+		"Output kg 1-4 Dec": total(out_excel, "kg"),
+		"Output kg Process Meat": total(out_excel, "kg", section="Process Meat"),
+		"Output kg Crumb": total(out_excel, "kg", section="Crumb"),
+		"Output Nos (Nos items)": total(out_excel, "qty", uom="Nos"),
 	}
 	for day in range(1, 5):
 		date = datetime.date(YEAR, 12, day)
-		actual[f"Output kg {date}"] = total(out, "kg", posting_date=date)
+		actual[f"Output kg {date}"] = total(out_excel, "kg", posting_date=date)
 	actual["Achievement %"] = (
 		actual["Output kg 1-4 Dec"] / actual["Forecast kg total"] * 100 if actual["Forecast kg total"] else 0
 	)
