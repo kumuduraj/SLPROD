@@ -37,6 +37,21 @@ add_to_apps_screen = [
 # include js, css files in header of desk.html
 # versioned filename (nginx caches /assets for a year): bump on every change
 app_include_css = ["/assets/slprod/css/slprod_desk_v4.css"]
+
+# "Change Password" for production users: Frappe's own /update-password page (asks for the old
+# password, applies the password policy). v16 shows Navbar Settings rows in the sidebar header
+# menu and evaluates each row's `condition`; synced into Navbar Settings by migrate.
+standard_navbar_items = [
+	{
+		"item_label": "Change Password",
+		"item_type": "Route",
+		"route": "/update-password",
+		"icon": "lock",
+		"condition": 'frappe.user.has_role(["Production User", "Production Manager"]) '
+		'&& !frappe.user.has_role("System Manager")',
+		"is_standard": 1,
+	},
+]
 # app_include_js = "/assets/slprod/js/slprod.js"
 
 # include js, css files in header of web template

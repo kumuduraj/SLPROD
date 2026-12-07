@@ -8,7 +8,7 @@ kg, per item, section and category.
 - Frappe / ERPNext **v16**, Python 3.14. Module: **SL Production**.
 - **No core modification.** The only change to a standard DocType (Item) is via Custom Fields
   shipped as fixtures. No Custom DocPerm on any standard DocType.
-- Version: see `slprod/__init__.py` (`0.1.4`).
+- Version: see `slprod/__init__.py` (`0.1.5`).
 
 ## Install
 
@@ -88,6 +88,13 @@ weight later does not rewrite past entries or forecasts.
   adds the same `1 Dec (UOM)` / `1 Dec (Kg)` day pairs, colours and today outline as the report.
 - **Production** workspace + sidebar with 3 number cards (Today's Output Kg, MTD Output Kg,
   MTD Achievement %).
+
+### Change Password (0.1.5)
+Production users (Production User / Production Manager, not System Manager) get a
+**Change Password** row in the sidebar header menu. It opens Frappe's own `/update-password`
+page: old password, new password (password policy applies), confirm; all sessions are logged
+out afterwards. Shipped as a `standard_navbar_items` hook with a role `condition`, so it is a
+standard Navbar Settings row kept by migrate.
 
 ## Calculation rules
 
