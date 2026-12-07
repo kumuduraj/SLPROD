@@ -138,7 +138,7 @@
   }
  ],
  "links": [],
- "modified": "2026-12-06 12:30:00.000000",
+ "modified": "2026-12-07 09:00:00.000000",
  "modified_by": "Administrator",
  "module": "SL Production",
  "name": "Production Forecast",
@@ -181,6 +181,5 @@
  "sort_field": "creation",
  "sort_order": "DESC",
  "states": [],
- "title_field": "name",
  "track_changes": 1
 }
