@@ -107,8 +107,8 @@ used by the report, the dashboard and the number cards.
 - **Production tile** on `/desk` (`add_to_apps_screen`, logo `/files/gills-icon.png`), opening the
   Production workspace; shown to Production User, Production Manager and System Manager
   (`slprod.api.app.has_app_permission`).
-- **Sidebar collapse arrow** always visible while the sidebar shows SL Production
-  (`public/css/slprod_desk_v1.css` via `app_include_css`; versioned filename because nginx caches
+- **Sidebar collapse arrow** always visible while the sidebar shows the Production module
+  (`public/css/slprod_desk_v2.css` via `app_include_css`; versioned filename because nginx caches
   `/assets` for a year: rename on every change). Ctrl+/ and the remembered state are Frappe's own.
 - Dashboard KPIs: *remaining days* includes today; *required run-rate* = to-be-produced kg /
   remaining days; *average required* = forecast kg / days in month. "Today" follows
