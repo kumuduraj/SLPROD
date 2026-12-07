@@ -8,7 +8,7 @@ kg, per item, section and category.
 - Frappe / ERPNext **v16**, Python 3.14. Module: **SL Production**.
 - **No core modification.** The only change to a standard DocType (Item) is via Custom Fields
   shipped as fixtures. No Custom DocPerm on any standard DocType.
-- Version: see `slprod/__init__.py` (`0.1.3`).
+- Version: see `slprod/__init__.py` (`0.1.4`).
 
 ## Install
 
@@ -226,6 +226,24 @@ bench build --app slprod                                          # 4. build
 sudo supervisorctl restart GILLSMGT-web: GILLSMGT-workers:        # 5. restart (root)
 ./env/bin/pip check                                               # 6. must be clean; holidays stays 0.105
 ```
+
+## Deployment rules
+
+For GILLSMGT (dash.gillsinternational.com). These apply to slprod and to the other apps on the
+bench (evonav, nexus_theme).
+
+1. **Push before build/restart.** Commit and push to GitHub first; only then build and restart
+   dash. Even a small fix found while testing goes through commit + push before the site runs
+   it (lesson from Phase 4.9).
+2. **Backup in the same step as every migrate**, including "no-op" re-syncs:
+   `bench --site <site> backup --with-files` immediately followed by `migrate`.
+3. **Passwords never as command-line arguments** (not to `printf`, `curl`, `bench execute`, ...):
+   command lines end up in shell history, process lists and session transcripts. Generate them
+   inside bench code or read them from a `chmod 600` file owned by `rajerp`, and never print
+   them (lesson from Phase 4.9: an initial password was passed as a `printf` argument in a
+   login test and had to be rotated).
+4. Every bench / git / pip command runs as `rajerp`; only `supervisorctl` and nginx run as root.
+5. Changed static assets get a new file name (nginx caches `/assets` for a year).
 
 ## Development
 
