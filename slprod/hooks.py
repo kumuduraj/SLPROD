@@ -52,7 +52,8 @@ standard_navbar_items = [
 		"is_standard": 1,
 	},
 ]
-# app_include_js = "/assets/slprod/js/slprod.js"
+# 0.1.7: hides My Settings' new-password-only button for non-System Managers
+app_include_js = ["/assets/slprod/js/slprod_desk_v1.js"]
 
 # include js, css files in header of web template
 # web_include_css = "/assets/slprod/css/slprod.css"
@@ -221,9 +222,10 @@ standard_navbar_items = [
 # Overriding Methods
 # ------------------------------
 #
-# override_whitelisted_methods = {
-# 	"frappe.desk.doctype.event.event.get_events": "slprod.event.get_events"
-# }
+# 0.1.7: the new-password-only dialog is refused for users without level-1 write on User
+override_whitelisted_methods = {
+	"frappe.core.doctype.user.user.change_password": "slprod.overrides.user.change_password",
+}
 #
 # each overriding function accepts a `data` argument;
 # generated from the base implementation of the doctype dashboard,

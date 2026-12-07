@@ -8,7 +8,7 @@ kg, per item, section and category.
 - Frappe / ERPNext **v16**, Python 3.14. Module: **SL Production**.
 - **No core modification.** The only change to a standard DocType (Item) is via Custom Fields
   shipped as fixtures. No Custom DocPerm on any standard DocType.
-- Version: see `slprod/__init__.py` (`0.1.6`).
+- Version: see `slprod/__init__.py` (`0.1.7`).
 
 ## Install
 
@@ -103,6 +103,15 @@ Password** on User to permlevel 1, which only System Manager holds. A production
 edit his name / username / settings in *My Settings*, but changes his password only through
 `/update-password` (old password required). Administrator / System Manager are unaffected.
 
+### No password change without the old password (0.1.7)
+Frappe's *Change Password* dialog (My Settings > Profile, phone Profile page, User form) asks
+only for a new password and calls `frappe.core.doctype.user.user.change_password`. slprod
+overrides that method (`override_whitelisted_methods` → `slprod.overrides.user.change_password`):
+users without level-1 write on User get *"Use Change Password (/update-password) — your current
+password is required."*; System Manager gets Frappe's function unchanged. `slprod_desk_v1.js`
+hides the dialog's button in My Settings for users without System Manager. The phone Profile
+page's row stays visible (it is a Vue component without a class to target) but is refused.
+
 ## Calculation rules
 
 Single source: `slprod/api/production.py` → `get_summary(year, month, section, category, item_code)`,
@@ -194,6 +203,12 @@ remove them; they refuse to run if those periods already hold data.
 
 ## Known limitations
 
+- **Ctrl+K still opens nexus_theme's Theme Studio and Sound Studio** for production users (on sites
+  with nexus_theme, e.g. dash). nexus adds both commands without role checks; with
+  `allow_custom_themes = 0` Theme Studio lists only the allowed themes but *Apply* still saves
+  personal colour / font / radius overrides, and Sound Studio opens with uploads disabled.
+  Accepted until nexus_theme is removed after the Gills Skin (evonav) is approved — that removal
+  is the fix.
 - **Production Users can list Item code + name through the API.** Frappe gives every desk user the
   automatic *Desk User* role, and standard ERPNext grants that role `select` on Item. So a user holding
   only the *Production User* profile can call e.g. `/api/resource/Item` or `frappe.desk.reportview.get`
