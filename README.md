@@ -8,7 +8,7 @@ kg, per item, section and category.
 - Frappe / ERPNext **v16**, Python 3.14. Module: **SL Production**.
 - **No core modification.** The only change to a standard DocType (Item) is via Custom Fields
   shipped as fixtures. No Custom DocPerm on any standard DocType.
-- Version: see `slprod/__init__.py` (`0.1.5`).
+- Version: see `slprod/__init__.py` (`0.1.6`).
 
 ## Install
 
@@ -95,6 +95,13 @@ Production users (Production User / Production Manager, not System Manager) get 
 page: old password, new password (password policy applies), confirm; all sessions are logged
 out afterwards. Shipped as a `standard_navbar_items` hook with a role `condition`, so it is a
 standard Navbar Settings row kept by migrate.
+
+### Own User record (0.1.6)
+Frappe lets every user write his own User record. Property Setters (fixture
+`slprod/fixtures/property_setter.json`) move **Enabled**, **Module Profile** and **Set New
+Password** on User to permlevel 1, which only System Manager holds. A production user can still
+edit his name / username / settings in *My Settings*, but changes his password only through
+`/update-password` (old password required). Administrator / System Manager are unaffected.
 
 ## Calculation rules
 

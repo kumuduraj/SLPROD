@@ -316,4 +316,17 @@ fixtures = [
 	{"dt": "Role", "filters": [["name", "in", ["Production User", "Production Manager"]]]},
 	{"dt": "Role Profile", "filters": [["name", "in", ["Production User", "Production Manager"]]]},
 	{"dt": "Custom Field", "filters": [["module", "=", "SL Production"]]},
+	# 0.1.6: User.enabled / module_profile / new_password at permlevel 1, so a user who may
+	# write his own User record (Frappe allows that) cannot disable himself, drop his Module
+	# Profile or set a password without the old one. System Manager has level 1 on User.
+	{
+		"dt": "Property Setter",
+		"filters": [
+			[
+				"name",
+				"in",
+				["User-enabled-permlevel", "User-module_profile-permlevel", "User-new_password-permlevel"],
+			]
+		],
+	},
 ]

@@ -1,0 +1,41 @@
+[
+ {
+  "doctype": "Property Setter",
+  "name": "User-enabled-permlevel",
+  "doc_type": "User",
+  "doctype_or_field": "DocField",
+  "field_name": "enabled",
+  "property": "permlevel",
+  "property_type": "Int",
+  "value": "1",
+  "is_system_generated": 0,
+  "module": "SL Production",
+  "docstatus": 0
+ },
+ {
+  "doctype": "Property Setter",
+  "name": "User-module_profile-permlevel",
+  "doc_type": "User",
+  "doctype_or_field": "DocField",
+  "field_name": "module_profile",
+  "property": "permlevel",
+  "property_type": "Int",
+  "value": "1",
+  "is_system_generated": 0,
+  "module": "SL Production",
+  "docstatus": 0
+ },
+ {
+  "doctype": "Property Setter",
+  "name": "User-new_password-permlevel",
+  "doc_type": "User",
+  "doctype_or_field": "DocField",
+  "field_name": "new_password",
+  "property": "permlevel",
+  "property_type": "Int",
+  "value": "1",
+  "is_system_generated": 0,
+  "module": "SL Production",
+  "docstatus": 0
+ }
+]
