@@ -207,12 +207,6 @@ remove them; they refuse to run if those periods already hold data.
 
 ## Known limitations
 
-- **Ctrl+K still opens nexus_theme's Theme Studio and Sound Studio** for production users (on sites
-  with nexus_theme, e.g. dash). nexus adds both commands without role checks; with
-  `allow_custom_themes = 0` Theme Studio lists only the allowed themes but *Apply* still saves
-  personal colour / font / radius overrides, and Sound Studio opens with uploads disabled.
-  Accepted until nexus_theme is removed after the Gills Skin (evonav) is approved — that removal
-  is the fix.
 - **Production Users can list Item code + name through the API.** Frappe gives every desk user the
   automatic *Desk User* role, and standard ERPNext grants that role `select` on Item. So a user holding
   only the *Production User* profile can call e.g. `/api/resource/Item` or `frappe.desk.reportview.get`
