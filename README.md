@@ -8,7 +8,7 @@ kg, per item, section and category.
 - Frappe / ERPNext **v16**, Python 3.14. Module: **SL Production**.
 - **No core modification.** The only change to a standard DocType (Item) is via Custom Fields
   shipped as fixtures. No Custom DocPerm on any standard DocType.
-- Version: see `slprod/__init__.py` (`0.1.7`).
+- Version: see `slprod/__init__.py` (`0.1.8`).
 
 ## Install
 
@@ -159,8 +159,12 @@ Role Profiles (shipped as fixtures):
 
 ### How to create a production user
 1. *User* → New: email, first name. User Type: **System User**.
-2. Set **Role Profile** = *Production User* (or *Production Manager*), **Module Profile** =
-   *SL Production*, **Default App** = *slprod*, **Default Workspace** = *Production*. Save.
+2. Set **Role Profile** = *Production User* (or *Production Manager*). Save. Since 0.1.8 slprod
+   fills in the rest on save (User validate hook, `slprod.overrides.user.apply_production_defaults`):
+   **Module Profile** = *SL Production* (always, if that profile exists on the site),
+   **Default App** = *slprod* and **Default Workspace** = *Production* (only when empty). Users
+   with System Manager are never touched. The *SL Production* Module Profile itself is site data
+   (block every module except SL Production); create it once per site.
 3. Nothing else — do not tick extra roles, do not add User Permissions or Custom DocPerms.
 4. Optional: System Settings *Allow Login using User Name* lets users sign in with their username.
 

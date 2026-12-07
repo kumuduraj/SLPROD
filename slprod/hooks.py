@@ -307,6 +307,10 @@ doc_events = {
 	"Item": {
 		"validate": "slprod.overrides.item.validate",
 	},
+	# 0.1.8: production users get Module Profile / Default App / Default Workspace
+	"User": {
+		"validate": "slprod.overrides.user.apply_production_defaults",
+	},
 }
 
 # Roles, Role Profiles and Item custom fields are shipped as fixtures.
