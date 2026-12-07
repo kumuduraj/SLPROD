@@ -20,7 +20,7 @@ import time
 
 import frappe
 from frappe import _
-from frappe.utils import cint, flt, getdate, nowdate
+from frappe.utils import cint, flt, fmt_money, getdate, nowdate
 
 from slprod.production import MONTHS, SECTION_ORDER, UOM_KG, UOM_NOS
 
@@ -287,6 +287,12 @@ def get_kpis(grand, year, month_no, days_in_month, has_forecast):
 
 
 # ---------------------------------------------------------------- number cards
+#
+# The methods return the finished text. A v16 number card shows a string result as-is
+# (number_card_widget.js get_number_for_custom_card: `else { this.formatted_number = res; }`),
+# while a {value, fieldtype} result goes through set_formatted_number(), which shortens it with
+# frappe.utils.shorten_number(value, country, 5) ("43.480 K") unless the card has
+# show_full_number set. Numbers use the system number format with 2 decimals.
 
 
 def _current():
@@ -294,15 +300,20 @@ def _current():
 	return get_summary(today.year, today.month)
 
 
+def format_2dp(value):
+	# fmt_money without a currency = system number format; unlike format_value it keeps
+	# the decimals on zero ("0.00", not "0")
+	return fmt_money(flt(value, 2), precision=2)
+
+
 @frappe.whitelist()
 def number_card_today_output_kg(filters=None):
-	kpis = _current()["kpis"]
-	return {"value": flt(kpis["today_kg"]), "fieldtype": "Float"}
+	return f"{format_2dp(_current()['kpis']['today_kg'])} kg"
 
 
 @frappe.whitelist()
 def number_card_mtd_output_kg(filters=None):
-	return {"value": flt(_current()["kpis"]["output_kg"]), "fieldtype": "Float"}
+	return f"{format_2dp(_current()['kpis']['output_kg'])} kg"
 
 
 @frappe.whitelist()
@@ -310,4 +321,4 @@ def number_card_mtd_achievement(filters=None):
 	pct = _current()["kpis"]["achievement_pct"]
 	if pct is None:
 		return "—"
-	return {"value": pct, "fieldtype": "Percent"}
+	return f"{format_2dp(pct)} %"

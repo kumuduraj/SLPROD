@@ -36,7 +36,7 @@ add_to_apps_screen = [
 
 # include js, css files in header of desk.html
 # versioned filename (nginx caches /assets for a year): bump on every change
-app_include_css = ["/assets/slprod/css/slprod_desk_v2.css"]
+app_include_css = ["/assets/slprod/css/slprod_desk_v3.css"]
 # app_include_js = "/assets/slprod/js/slprod.js"
 
 # include js, css files in header of web template

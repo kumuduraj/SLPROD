@@ -8,7 +8,7 @@ kg, per item, section and category.
 - Frappe / ERPNext **v16**, Python 3.14. Module: **SL Production**.
 - **No core modification.** The only change to a standard DocType (Item) is via Custom Fields
   shipped as fixtures. No Custom DocPerm on any standard DocType.
-- Version: see `slprod/__init__.py` (`0.1.2`).
+- Version: see `slprod/__init__.py` (`0.1.3`).
 
 ## Install
 
@@ -107,8 +107,16 @@ used by the report, the dashboard and the number cards.
 - **Production tile** on `/desk` (`add_to_apps_screen`, logo `/files/gills-icon.png`), opening the
   Production workspace; shown to Production User, Production Manager and System Manager
   (`slprod.api.app.has_app_permission`).
+- **Production workspace** (`/desk/production`) at full width (same CSS file, scoped by
+  `body[data-route="Workspaces/Production"]`; other workspaces keep Frappe's 900 px column).
+  The three number cards share one row from 768 px; the five shortcuts share one row from 1400 px
+  and wrap with Frappe's own columns below that.
+- **Number cards** (*Today's Output Kg*, *MTD Output Kg*, *MTD Achievement %*): the methods return
+  the finished text — full number, 2 decimals, system thousands separator, "43,478.47 kg" /
+  "14.49 %". A v16 card shows a string result as-is; a `{value, fieldtype}` result would be
+  shortened ("43.480 K") by `frappe.utils.shorten_number`.
 - **Sidebar collapse arrow** always visible while the sidebar shows the Production module
-  (`public/css/slprod_desk_v2.css` via `app_include_css`; versioned filename because nginx caches
+  (`public/css/slprod_desk_v3.css` via `app_include_css`; versioned filename because nginx caches
   `/assets` for a year: rename on every change). Ctrl+/ and the remembered state are Frappe's own.
 - Dashboard KPIs: *remaining days* includes today; *required run-rate* = to-be-produced kg /
   remaining days; *average required* = forecast kg / days in month. "Today" follows
