@@ -53,7 +53,7 @@ standard_navbar_items = [
 	},
 ]
 # 0.1.7: hides My Settings' new-password-only button for non-System Managers
-app_include_js = ["/assets/slprod/js/slprod_desk_v1.js"]
+app_include_js = ["/assets/slprod/js/slprod_desk_v2.js"]
 
 # include js, css files in header of web template
 # web_include_css = "/assets/slprod/css/slprod.css"
@@ -310,6 +310,15 @@ doc_events = {
 	# 0.1.8: production users get Module Profile / Default App / Default Workspace
 	"User": {
 		"validate": "slprod.overrides.user.apply_production_defaults",
+	},
+	# 0.1.9: live report / workspace / dashboard (slprod_desk_v2.js listens)
+	"Daily Production Entry": {
+		"on_submit": "slprod.production.notify_change",
+		"on_cancel": "slprod.production.notify_change",
+	},
+	"Production Forecast": {
+		"on_update": "slprod.production.notify_change",
+		"on_trash": "slprod.production.notify_change",
 	},
 }
 

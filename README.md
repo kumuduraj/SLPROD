@@ -8,7 +8,7 @@ kg, per item, section and category.
 - Frappe / ERPNext **v16**, Python 3.14. Module: **SL Production**.
 - **No core modification.** The only change to a standard DocType (Item) is via Custom Fields
   shipped as fixtures. No Custom DocPerm on any standard DocType.
-- Version: see `slprod/__init__.py` (`0.1.8`).
+- Version: see `slprod/__init__.py` (`0.1.9`).
 
 ## Install
 
@@ -108,9 +108,27 @@ Frappe's *Change Password* dialog (My Settings > Profile, phone Profile page, Us
 only for a new password and calls `frappe.core.doctype.user.user.change_password`. slprod
 overrides that method (`override_whitelisted_methods` → `slprod.overrides.user.change_password`):
 users without level-1 write on User get *"Use Change Password (/update-password) — your current
-password is required."*; System Manager gets Frappe's function unchanged. `slprod_desk_v1.js`
+password is required."*; System Manager gets Frappe's function unchanged. `slprod_desk_v2.js`
 hides the dialog's button in My Settings for users without System Manager. The phone Profile
 page's row stays visible (it is a Vue component without a class to target) but is refused.
+
+### Live numbers (0.1.9)
+Frappe draws the query report page and a workspace once and keeps them: going back to them inside
+the desk (sidebar, shortcut, back button) showed the numbers from the first visit, so a newly
+submitted Daily Production Entry seemed missing until the browser was reloaded, and the report
+said *"This report was generated X minutes ago"*. Nothing was cached on the server.
+`slprod_desk_v2.js` now uses Frappe's public refresh calls (no core change):
+- the **Daily Production Summary** is re-run and the **Production** workspace (number cards) is
+  reloaded on every return to them;
+- submitting / cancelling a Daily Production Entry or saving / deleting a Production Forecast
+  sends the realtime event `slprod_production_update` (`slprod.production.notify_change`, after
+  commit); every open desk then refreshes the report, the Production workspace or the
+  **Production Dashboard** if one of them is on screen.
+The *"generated X minutes ago"* line is hidden for this report only.
+
+### Posting Date in words (0.1.9)
+On **Daily Production Entry** the Posting Date shows the picked date in words underneath (e.g.
+*Sunday, 6 December 2026*), also in the date prompt of *Get Items*, so a wrong day is easy to spot.
 
 ## Calculation rules
 

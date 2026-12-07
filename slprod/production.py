@@ -119,3 +119,15 @@ def has_any_permission(doctype, ptypes=("create", "write")):
 def check_any_permission(doctype, ptypes=("create", "write")):
 	if not has_any_permission(doctype, ptypes):
 		frappe.throw(_("Not permitted"), frappe.PermissionError)
+
+
+# ---- 0.1.9: live numbers ----------------------------------------------------------------------
+# Frappe keeps a report page and a workspace as they were first drawn; going back to them in the
+# desk shows the old numbers. slprod_desk_v2.js refreshes the Daily Production Summary, the
+# Production workspace (number cards) and the Production Dashboard on this event.
+REALTIME_EVENT = "slprod_production_update"
+
+
+def notify_change(doc, method=None):
+	"""doc_events: tell every open desk that production numbers changed (sent after commit)."""
+	frappe.publish_realtime(REALTIME_EVENT, {"doctype": doc.doctype, "name": doc.name}, after_commit=True)

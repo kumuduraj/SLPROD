@@ -22,6 +22,7 @@ frappe.ui.form.on("Daily Production Entry", {
 	refresh(frm) {
 		slprod_full_width(frm);
 		dpe_setup_qty_navigation(frm);
+		dpe_show_weekday(frm);
 		const grid = frm.fields_dict.items.grid;
 		if (frm.doc.docstatus === 0 && (frm.perm[0]?.write || frm.perm[0]?.create)) {
 			// top-level button, plus the same action under the Items grid
@@ -32,10 +33,23 @@ frappe.ui.form.on("Daily Production Entry", {
 		}
 	},
 
+	posting_date(frm) {
+		dpe_show_weekday(frm);
+	},
+
 	items_remove(frm) {
 		dpe_calculate_totals(frm);
 	},
 });
+
+// 0.1.9: the picked date in words under Posting Date, e.g. "Sunday, 6 December 2026".
+function dpe_date_in_words(date) {
+	return date ? moment(date, "YYYY-MM-DD").format("dddd, D MMMM YYYY") : "";
+}
+
+function dpe_show_weekday(frm) {
+	frm.set_df_property("posting_date", "description", dpe_date_in_words(frm.doc.posting_date));
+}
 
 frappe.ui.form.on("Daily Production Entry Item", {
 	item_code(frm, cdt, cdn) {
@@ -91,6 +105,10 @@ function dpe_ensure_date(frm) {
 					label: __("Posting Date"),
 					reqd: 1,
 					default: frappe.datetime.get_today(),
+					description: dpe_date_in_words(frappe.datetime.get_today()),
+					change() {
+						this.set_description(dpe_date_in_words(this.get_value()));
+					},
 				},
 			],
 			(values) => frm.set_value("posting_date", values.posting_date).then(resolve),

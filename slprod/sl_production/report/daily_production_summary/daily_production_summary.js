@@ -64,6 +64,10 @@
 	const ACTIVE_CLASS = "slprod-dps-active";
 
 	const STYLE = `
+	/* 0.1.9: the report always shows live numbers (slprod_desk_v2.js re-runs it on every return and
+	   when production data changes), so Frappe's "This report was generated X minutes ago" notice
+	   (the status line right after the filters) is hidden for this report only. */
+	.${ACTIVE_CLASS} .page-form + .form-message { display: none !important; }
 	/* 4 px section band on the frozen Item Code cell (full cell height) */
 	.${ACTIVE_CLASS} .dt-cell:has(.slprod-band--pm) { box-shadow: inset 4px 0 0 var(--bg-blue); }
 	.${ACTIVE_CLASS} .dt-cell:has(.slprod-band--crumb) { box-shadow: inset 4px 0 0 var(--bg-orange); }
