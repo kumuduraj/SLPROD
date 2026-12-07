@@ -123,7 +123,7 @@ def check_any_permission(doctype, ptypes=("create", "write")):
 
 # ---- 0.1.9: live numbers ----------------------------------------------------------------------
 # Frappe keeps a report page and a workspace as they were first drawn; going back to them in the
-# desk shows the old numbers. slprod_desk_v2.js refreshes the Daily Production Summary, the
+# desk shows the old numbers. slprod_desk_v3.js refreshes the Daily Production Summary, the
 # Production workspace (number cards) and the Production Dashboard on this event.
 REALTIME_EVENT = "slprod_production_update"
 

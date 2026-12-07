@@ -108,7 +108,7 @@ Frappe's *Change Password* dialog (My Settings > Profile, phone Profile page, Us
 only for a new password and calls `frappe.core.doctype.user.user.change_password`. slprod
 overrides that method (`override_whitelisted_methods` → `slprod.overrides.user.change_password`):
 users without level-1 write on User get *"Use Change Password (/update-password) — your current
-password is required."*; System Manager gets Frappe's function unchanged. `slprod_desk_v2.js`
+password is required."*; System Manager gets Frappe's function unchanged. `slprod_desk_v3.js`
 hides the dialog's button in My Settings for users without System Manager. The phone Profile
 page's row stays visible (it is a Vue component without a class to target) but is refused.
 
@@ -117,7 +117,7 @@ Frappe draws the query report page and a workspace once and keeps them: going ba
 the desk (sidebar, shortcut, back button) showed the numbers from the first visit, so a newly
 submitted Daily Production Entry seemed missing until the browser was reloaded, and the report
 said *"This report was generated X minutes ago"*. Nothing was cached on the server.
-`slprod_desk_v2.js` now uses Frappe's public refresh calls (no core change):
+`slprod_desk_v3.js` now uses Frappe's public refresh calls (no core change):
 - the **Daily Production Summary** is re-run and the **Production** workspace (number cards) is
   reloaded on every return to them;
 - submitting / cancelling a Daily Production Entry or saving / deleting a Production Forecast

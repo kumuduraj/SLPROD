@@ -62,12 +62,13 @@
 	const TODAY_LINE = "var(--btn-primary)";
 	const PANEL_STATE_KEY = "slprod.daily_production_summary.panel_collapsed";
 	const ACTIVE_CLASS = "slprod-dps-active";
+	const STATUS_CLASS = "slprod-dps-status-hidden";
 
 	const STYLE = `
-	/* 0.1.9: the report always shows live numbers (slprod_desk_v2.js re-runs it on every return and
-	   when production data changes), so Frappe's "This report was generated X minutes ago" notice
-	   (the status line right after the filters) is hidden for this report only. */
-	.${ACTIVE_CLASS} .page-form + .form-message { display: none !important; }
+	/* 0.1.9: the report always shows live numbers (slprod_desk_v3.js re-runs it on every return and
+	   when production data changes), so Frappe's "This report was generated X minutes ago" status
+	   line is hidden for this report only (class set in render_panel, removed on leaving). */
+	.${STATUS_CLASS} { display: none !important; }
 	/* 4 px section band on the frozen Item Code cell (full cell height) */
 	.${ACTIVE_CLASS} .dt-cell:has(.slprod-band--pm) { box-shadow: inset 4px 0 0 var(--bg-blue); }
 	.${ACTIVE_CLASS} .dt-cell:has(.slprod-band--crumb) { box-shadow: inset 4px 0 0 var(--bg-orange); }
@@ -301,6 +302,7 @@
 		$(".slprod-dps-panel, .slprod-dps-legend").remove();
 		$(`.${ACTIVE_CLASS}`).each((_, el) => el.style.removeProperty("--slprod-panel-h"));
 		$(`.${ACTIVE_CLASS}`).removeClass(ACTIVE_CLASS);
+		$(`.${STATUS_CLASS}`).removeClass(STATUS_CLASS);
 	};
 
 	let route_hooked = false;
@@ -381,6 +383,8 @@
 		$panel.insertAfter(report.$report);
 		const scope = report.page.main.get(0);
 		scope.classList.add(ACTIVE_CLASS);
+		// the report page's own status line ("This report was generated X minutes ago")
+		if (report.$status) report.$status.addClass(STATUS_CLASS);
 		const sync_height = () =>
 			scope.style.setProperty("--slprod-panel-h", `${$panel.get(0).offsetHeight + 8}px`);
 		sync_height();

@@ -37,14 +37,19 @@
 
 	const is_report_route = (route) => route[0] === "query-report" && route[1] === REPORT;
 	const report_loaded = () => window.frappe.query_report && frappe.query_report.report_name === REPORT;
+	// the route must say so too: while another page's script is still loading, the container
+	// still holds the workspace
 	const workspace_on_screen = () =>
+		(frappe.get_route() || [])[0] === "Workspaces" &&
 		frappe.workspace &&
 		frappe.workspace.wrapper &&
 		frappe.container &&
 		frappe.container.page === frappe.workspace.wrapper.get(0) &&
 		frappe.workspace._page &&
 		frappe.workspace._page.name === WORKSPACE;
-	const dashboard_on_screen = () => frappe.get_route_str() === DASHBOARD;
+	// frappe.get_route_str() throws while the router has no route yet (desk start-up)
+	const route_str = () => (frappe.get_route() || []).join("/");
+	const dashboard_on_screen = () => route_str() === DASHBOARD;
 
 	function refresh_report() {
 		if (is_report_route(frappe.get_route()) && report_loaded()) frappe.query_report.refresh();
@@ -58,23 +63,22 @@
 	}
 
 	function on_route_change() {
-		const route = frappe.get_route();
-		const route_str = frappe.get_route_str();
-		const returning = route_str !== last_route;
+		const route = frappe.get_route() || [];
+		const current = route_str();
+		const returning = current !== last_route;
 		// The router draws the page first and fires "change" after; QueryReport.load() runs a
 		// moment later. A report that is still loaded here is not re-run by Frappe (same report),
 		// so re-run it; a different report is loaded and run by Frappe itself.
 		if (returning && is_report_route(route) && report_loaded()) setTimeout(refresh_report, 0);
 		// Workspace.show() returns early when the page it shows is the one it showed last.
 		if (returning && workspace_on_screen() && last_workspace === WORKSPACE) setTimeout(reload_workspace, 0);
-		last_route = route_str;
+		last_route = current;
 		if (frappe.workspace && frappe.workspace._page) last_workspace = frappe.workspace._page.name;
 	}
 
 	function setup() {
-		if (window.__slprod_live_numbers) return;
-		window.__slprod_live_numbers = true;
-		last_route = frappe.get_route_str();
+		if (window.__slprod_live_numbers || !frappe.router || !frappe.realtime) return;
+		last_route = route_str();
 		if (frappe.workspace && frappe.workspace._page) last_workspace = frappe.workspace._page.name;
 		frappe.router.on("change", on_route_change);
 		frappe.realtime.on(EVENT, () => {
@@ -82,7 +86,7 @@
 			reload_workspace();
 			refresh_dashboard();
 		});
+		window.__slprod_live_numbers = true;
 	}
 	$(document).on("app_ready", setup);
-	if (window.frappe && frappe.router && frappe.realtime && frappe.boot && frappe.boot.user) setup();
 })();
