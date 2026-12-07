@@ -16,17 +16,27 @@ frappe.ui.form.on("Production Forecast", {
 		frm.set_query("item_code", "items", () => ({ query: "slprod.api.item.item_query" }));
 	},
 
+	onload(frm) {
+		slprod_full_width(frm);
+	},
+
 	refresh(frm) {
-		if (!frm.perm[0]?.write) return;
+		slprod_full_width(frm);
+		const grid = frm.fields_dict.items.grid;
+		if (!frm.perm[0]?.write) {
+			grid.clear_custom_buttons();
+			return;
+		}
 		// opened from the dashboard's Edit Forecast with no forecast for the month: pre-run Get Production Items
 		if (frm.is_new() && frappe.flags.slprod_prefill_forecast) {
 			frappe.flags.slprod_prefill_forecast = false;
 			if (!(frm.doc.items || []).length) pf_get_production_items(frm);
 		}
-		const group = __("Items");
-		frm.add_custom_button(__("Get Production Items"), () => pf_get_production_items(frm), group);
-		frm.add_custom_button(__("Upload Forecast"), () => pf_upload_forecast(frm), group);
-		frm.add_custom_button(__("Copy from Previous Month"), () => pf_copy_previous(frm), group);
+		// top-level buttons (not grouped), plus Get Production Items under the Items grid
+		frm.add_custom_button(__("Get Production Items"), () => pf_get_production_items(frm));
+		frm.add_custom_button(__("Upload Forecast"), () => pf_upload_forecast(frm));
+		frm.add_custom_button(__("Copy from Previous Month"), () => pf_copy_previous(frm));
+		grid.add_custom_button(__("Get Production Items"), () => pf_get_production_items(frm));
 	},
 
 	items_remove(frm) {
@@ -99,7 +109,43 @@ function pf_add_rows(frm, rows) {
 	pf_calculate_totals(frm);
 }
 
+// Resolve once Year and Month are set, asking for them first on a doc that has none.
+function pf_ensure_period(frm) {
+	if (frm.doc.year && frm.doc.month) return Promise.resolve();
+	const today = frappe.datetime.str_to_obj(frappe.datetime.get_today());
+	const month_df = frappe.meta.get_docfield(frm.doctype, "month");
+	const months = (month_df.options || "").split("\n").filter(Boolean);
+	return new Promise((resolve) => {
+		frappe.prompt(
+			[
+				{
+					fieldname: "year",
+					fieldtype: "Int",
+					label: __("Year"),
+					reqd: 1,
+					default: frm.doc.year || today.getFullYear(),
+				},
+				{
+					fieldname: "month",
+					fieldtype: "Select",
+					label: __("Month"),
+					options: months,
+					reqd: 1,
+					default: frm.doc.month || months[today.getMonth()],
+				},
+			],
+			(values) => frm.set_value({ year: values.year, month: values.month }).then(resolve),
+			__("Forecast Period"),
+			__("Continue")
+		);
+	});
+}
+
 function pf_get_production_items(frm) {
+	pf_ensure_period(frm).then(() => pf_fetch_production_items(frm));
+}
+
+function pf_fetch_production_items(frm) {
 	const existing = (frm.doc.items || []).map((row) => row.item_code).filter(Boolean);
 	frappe
 		.call({ method: `${PF_METHOD}.get_production_items`, args: { existing }, freeze: true })
@@ -113,10 +159,10 @@ function pf_get_production_items(frm) {
 }
 
 function pf_copy_previous(frm) {
-	if (!frm.doc.year || !frm.doc.month) {
-		frappe.msgprint(__("Set Year and Month first."));
-		return;
-	}
+	pf_ensure_period(frm).then(() => pf_copy_previous_month(frm));
+}
+
+function pf_copy_previous_month(frm) {
 	const run = () =>
 		frappe
 			.call({
@@ -142,6 +188,10 @@ function pf_copy_previous(frm) {
 }
 
 function pf_upload_forecast(frm) {
+	pf_ensure_period(frm).then(() => pf_open_uploader(frm));
+}
+
+function pf_open_uploader(frm) {
 	new frappe.ui.FileUploader({
 		doctype: frm.is_new() ? null : frm.doctype,
 		docname: frm.is_new() ? null : frm.docname,
@@ -189,4 +239,27 @@ function pf_merge_upload(frm, result) {
 			]);
 	}
 	frappe.msgprint({ title: __("Upload Forecast"), message: msg });
+}
+
+// Full page width on this form (and its grid), back to the user's own setting on leave.
+// Only the body class is changed; the user's saved choice (localStorage.container_fullwidth)
+// is never written, so leaving restores exactly what they had. Shared by Production Forecast
+// and Daily Production Entry: whichever script loads first installs the one router hook.
+function slprod_full_width(frm) {
+	const doctypes = ["Production Forecast", "Daily Production Entry"];
+	const on_form = () => {
+		const route = frappe.get_route() || [];
+		return route[0] === "Form" && doctypes.includes(route[1]);
+	};
+	const apply = () => {
+		const want = on_form() || JSON.parse(localStorage.container_fullwidth || "false");
+		if ($(document.body).hasClass("full-width") !== want) {
+			$(document.body).toggleClass("full-width", want).trigger("toggleFullWidth");
+		}
+	};
+	if (!window.__slprod_full_width_hook) {
+		window.__slprod_full_width_hook = true;
+		frappe.router.on("change", apply);
+	}
+	if (frm && doctypes.includes(frm.doctype)) apply();
 }

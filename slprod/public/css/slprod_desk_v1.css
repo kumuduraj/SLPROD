@@ -1,0 +1,14 @@
+/*
+ * slprod desk CSS. Versioned filename: nginx caches /assets for a year, so rename
+ * (slprod_desk_v2.css, ...) and update hooks.py app_include_css on every change.
+ *
+ * Sidebar collapse arrow: Frappe draws it at opacity 0 until the sidebar edge is hovered.
+ * Keep it visible, only while the sidebar shows the SL Production module, so other apps'
+ * sidebars are untouched. Only visibility changes: position, size and the mobile rule
+ * (display: none below md) stay Frappe's own.
+ */
+.body-sidebar-container:has([data-title="SL Production"]) > .sidebar-collapse-arrow,
+.body-sidebar-container[data-title="SL Production"] > .sidebar-collapse-arrow {
+	opacity: 1;
+	pointer-events: auto;
+}

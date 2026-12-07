@@ -15,10 +15,20 @@ frappe.ui.form.on("Daily Production Entry", {
 		frm.set_query("item_code", "items", () => ({ query: "slprod.api.item.item_query" }));
 	},
 
+	onload(frm) {
+		slprod_full_width(frm);
+	},
+
 	refresh(frm) {
+		slprod_full_width(frm);
 		dpe_setup_qty_navigation(frm);
+		const grid = frm.fields_dict.items.grid;
 		if (frm.doc.docstatus === 0 && (frm.perm[0]?.write || frm.perm[0]?.create)) {
+			// top-level button, plus the same action under the Items grid
 			frm.add_custom_button(__("Get Items"), () => dpe_get_items(frm));
+			grid.add_custom_button(__("Get Items"), () => dpe_get_items(frm));
+		} else {
+			grid.clear_custom_buttons();
 		}
 	},
 
@@ -69,7 +79,32 @@ function dpe_calculate_totals(frm) {
 	frm.set_value({ total_qty_nos: nos, total_qty_kg_uom: kg_uom, total_kg: total_kg });
 }
 
+// Resolve once a Posting Date is set, asking for it first when it is empty.
+function dpe_ensure_date(frm) {
+	if (frm.doc.posting_date) return Promise.resolve();
+	return new Promise((resolve) => {
+		frappe.prompt(
+			[
+				{
+					fieldname: "posting_date",
+					fieldtype: "Date",
+					label: __("Posting Date"),
+					reqd: 1,
+					default: frappe.datetime.get_today(),
+				},
+			],
+			(values) => frm.set_value("posting_date", values.posting_date).then(resolve),
+			__("Production Date"),
+			__("Continue")
+		);
+	});
+}
+
 function dpe_get_items(frm) {
+	dpe_ensure_date(frm).then(() => dpe_fetch_items(frm));
+}
+
+function dpe_fetch_items(frm) {
 	frappe
 		.call({
 			method: `${DPE_METHOD}.get_items`,
@@ -149,4 +184,27 @@ function dpe_setup_qty_navigation(frm) {
 		},
 		true
 	);
+}
+
+// Full page width on this form (and its grid), back to the user's own setting on leave.
+// Only the body class is changed; the user's saved choice (localStorage.container_fullwidth)
+// is never written, so leaving restores exactly what they had. Shared by Production Forecast
+// and Daily Production Entry: whichever script loads first installs the one router hook.
+function slprod_full_width(frm) {
+	const doctypes = ["Production Forecast", "Daily Production Entry"];
+	const on_form = () => {
+		const route = frappe.get_route() || [];
+		return route[0] === "Form" && doctypes.includes(route[1]);
+	};
+	const apply = () => {
+		const want = on_form() || JSON.parse(localStorage.container_fullwidth || "false");
+		if ($(document.body).hasClass("full-width") !== want) {
+			$(document.body).toggleClass("full-width", want).trigger("toggleFullWidth");
+		}
+	};
+	if (!window.__slprod_full_width_hook) {
+		window.__slprod_full_width_hook = true;
+		frappe.router.on("change", apply);
+	}
+	if (frm && doctypes.includes(frm.doctype)) apply();
 }

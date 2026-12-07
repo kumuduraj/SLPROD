@@ -10,16 +10,17 @@ app_license = "mit"
 
 # required_apps = []
 
-# Each item in the list will be shown as an app in the apps page
-# add_to_apps_screen = [
-# 	{
-# 		"name": "slprod",
-# 		"logo": "/assets/slprod/logo.png",
-# 		"title": "SL Production",
-# 		"route": "/slprod",
-# 		"has_permission": "slprod.api.permission.has_app_permission",
-# 	}
-# ]
+# The Production tile on the /desk apps screen (and the sidebar Apps list), opening the
+# Production workspace. Visible to Production User / Production Manager / System Manager.
+add_to_apps_screen = [
+	{
+		"name": "slprod",
+		"logo": "/files/gills-icon.png",
+		"title": "Production",
+		"route": "/desk/production",
+		"has_permission": "slprod.api.app.has_app_permission",
+	}
+]
 
 # The dock, the rail down the left of the desk, is a document rather than a hook. Author it in
 # Manage Dock on a developer-mode site and press Export to App, and it is written to
@@ -34,7 +35,8 @@ app_license = "mit"
 # ------------------
 
 # include js, css files in header of desk.html
-# app_include_css = "/assets/slprod/css/slprod.css"
+# versioned filename (nginx caches /assets for a year): bump on every change
+app_include_css = ["/assets/slprod/css/slprod_desk_v1.css"]
 # app_include_js = "/assets/slprod/js/slprod.js"
 
 # include js, css files in header of web template

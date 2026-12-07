@@ -439,6 +439,13 @@
 		onload(report) {
 			report.page.add_inner_button(__("Expand All"), () => tree_action(report, "expandAllNodes"));
 			report.page.add_inner_button(__("Collapse All"), () => tree_action(report, "collapseAllNodes"));
+			// Always open in "Qty + Kg", whatever the last-used filters or the URL say. onload runs
+			// after the saved/route filters are applied and before the first refresh, with refresh
+			// suppressed, so this only sets the starting value; switching in the session still works.
+			const show_daily_as = report.get_filter("show_daily_as");
+			if (show_daily_as && show_daily_as.get_value() !== "Qty + Kg") {
+				return show_daily_as.set_value("Qty + Kg");
+			}
 		},
 
 		after_datatable_render(datatable) {

@@ -8,7 +8,7 @@ kg, per item, section and category.
 - Frappe / ERPNext **v16**, Python 3.14. Module: **SL Production**.
 - **No core modification.** The only change to a standard DocType (Item) is via Custom Fields
   shipped as fixtures. No Custom DocPerm on any standard DocType.
-- Version: see `slprod/__init__.py` (`0.1.1`).
+- Version: see `slprod/__init__.py` (`0.1.2`).
 
 ## Install
 
@@ -34,9 +34,12 @@ weight 0 saves with an orange warning (not an error).
 ### DocTypes
 | DocType | Purpose |
 |---|---|
-| **Production Forecast** (`PF-YYYY-MM`, e.g. `PF-2026-01`) | One per month. Rows: item, forecast qty (in the item's UOM), opening qty; kg is calculated. Buttons: *Get Production Items*, *Copy from Previous Month*, *Upload* (.xlsx/.csv with columns `item_code, forecast_qty[, opening_qty]`). Year/month cannot change after save; a second forecast for the same month is refused. |
-| **Daily Production Entry** (`DPE-YYYY-#####`, submittable) | What was produced on one date (optional section/shift). *Get Items* lists production items in forecast order; Enter/Tab moves to the next qty. Rows with qty 0 are dropped on save. Future dates are refused; an item with Weight (GMS) 0 is refused ("Set Weight (GMS) on Item X first"). Only **submitted** entries count. |
+| **Production Forecast** (`PF-YYYY-MM`, e.g. `PF-2026-01`) | One per month. Rows: item, forecast qty (in the item's UOM), opening qty; kg is calculated. Top-level buttons (managers only): *Get Production Items*, *Upload Forecast* (.xlsx/.csv with columns `item_code, forecast_qty[, opening_qty]`), *Copy from Previous Month*; *Get Production Items* is also under the Items grid. On a new forecast with no Year/Month, each button asks for them first. Year/month cannot change after save; a second forecast for the same month is refused. |
+| **Daily Production Entry** (`DPE-YYYY-#####`, submittable) | What was produced on one date (optional section/shift). *Get Items* (top-level and under the Items grid; asks for the date if empty) lists production items in forecast order; Enter/Tab moves to the next qty. Rows with qty 0 are dropped on save. Future dates are refused; an item with Weight (GMS) 0 is refused ("Set Weight (GMS) on Item X first"). Only **submitted** entries count. |
 | Production Forecast Item / Daily Production Entry Item | Child tables. |
+
+Both forms open at **full page width** (grid included) and put back the user's own width setting
+when you leave them; the saved setting itself is never changed.
 
 Item details on rows (name, section, category, UOM, weight) are **snapshots**: the server pulls
 them from Item when a row is added or its item changes, and never again. Changing an Item's
@@ -55,7 +58,7 @@ weight later does not rewrite past entries or forecasts.
   Forecast/Output (Kg UOM). It follows the report filters, comes from the same server response
   (nothing is re-summed in the browser), collapses to the Grand Total row (chevron, remembered in
   the browser), scrolls sideways on narrow screens and is hidden in print.
-  *Show Daily As*: **Qty + Kg** (default — `1 Dec (UOM)` / `1 Dec (Kg)` per day, weekday as header
+  *Show Daily As*: **Qty + Kg** (always the value on opening, whatever was used last or is in the URL; switching afterwards works as usual — `1 Dec (UOM)` / `1 Dec (Kg)` per day, weekday as header
   tooltip), *Default UOM* (only the (UOM) columns) or *Kg* (only the (Kg) columns). Day columns are
   coloured by type on header and cells: (UOM) = output in the item's UOM, yellow; (Kg) = converted
   to kg, green + bold; a 2 px separator starts each day's pair; today's pair is framed with a 2 px
@@ -101,6 +104,12 @@ used by the report, the dashboard and the number cards.
   item code). Section/category totals group by the Item's Section/Category field.
 - A month with **no forecast** still shows output; forecast, balance, run-rate and achievement
   are empty ("—"), never 0 %.
+- **Production tile** on `/desk` (`add_to_apps_screen`, logo `/files/gills-icon.png`), opening the
+  Production workspace; shown to Production User, Production Manager and System Manager
+  (`slprod.api.app.has_app_permission`).
+- **Sidebar collapse arrow** always visible while the sidebar shows SL Production
+  (`public/css/slprod_desk_v1.css` via `app_include_css`; versioned filename because nginx caches
+  `/assets` for a year: rename on every change). Ctrl+/ and the remembered state are Frappe's own.
 - Dashboard KPIs: *remaining days* includes today; *required run-rate* = to-be-produced kg /
   remaining days; *average required* = forecast kg / days in month. "Today" follows
   System Settings time zone (Asia/Colombo).
@@ -119,8 +128,14 @@ Role Profiles (shipped as fixtures):
 
 ### How to create a production user
 1. *User* → New: email, first name. User Type: **System User**.
-2. Set **Role Profile** = *Production User* (or *Production Manager*). Save.
+2. Set **Role Profile** = *Production User* (or *Production Manager*), **Module Profile** =
+   *SL Production*, **Default App** = *slprod*, **Default Workspace** = *Production*. Save.
 3. Nothing else — do not tick extra roles, do not add User Permissions or Custom DocPerms.
+4. Optional: System Settings *Allow Login using User Name* lets users sign in with their username.
+
+Hiding ERPNext / Nexus Theme tiles, the sidebar *Apps* row and Help/About/Frappe Support/Reset
+Desktop Layout for non–System Managers is configured in **evonav** (Evonav Settings → Role-based
+Hide, evonav ≥ 0.2.0), not in slprod.
 
 ## Excel import (one-time, idempotent)
 
