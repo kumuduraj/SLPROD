@@ -1,6 +1,6 @@
 /*
  * slprod desk CSS. Versioned filename: nginx caches /assets for a year, so rename
- * (slprod_desk_v4.css, ...) and update hooks.py app_include_css on every change.
+ * (slprod_desk_v5.css, ...) and update hooks.py app_include_css on every change.
  */
 
 /*
@@ -18,11 +18,13 @@
 
 /*
  * Production workspace at full width. Frappe sets body[data-route] on every route, and the
- * workspace's route is "Workspaces/Production", so no other workspace is affected. The
- * workspace page caps .layout-main at 900px; lift the cap here only.
+ * workspace's route is "Workspaces/Production", so no other workspace is affected. Frappe caps
+ * the workspace column with `body:not(.full-width) [data-page-route="Workspaces"] .layout-main
+ * { max-width: var(--page-max-width) }` (900px, desktop.scss). Rather than out-rank that rule,
+ * the variable is redefined on this column only, so the cap resolves to none here.
  */
-body[data-route="Workspaces/Production"] .layout-main {
-	max-width: none;
+body[data-route="Workspaces/Production"] [data-page-route="Workspaces"] .layout-main {
+	--page-max-width: none;
 }
 
 /*

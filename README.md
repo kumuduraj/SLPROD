@@ -116,7 +116,7 @@ used by the report, the dashboard and the number cards.
   "14.49 %". A v16 card shows a string result as-is; a `{value, fieldtype}` result would be
   shortened ("43.480 K") by `frappe.utils.shorten_number`.
 - **Sidebar collapse arrow** always visible while the sidebar shows the Production module
-  (`public/css/slprod_desk_v3.css` via `app_include_css`; versioned filename because nginx caches
+  (`public/css/slprod_desk_v4.css` via `app_include_css`; versioned filename because nginx caches
   `/assets` for a year: rename on every change). Ctrl+/ and the remembered state are Frappe's own.
 - Dashboard KPIs: *remaining days* includes today; *required run-rate* = to-be-produced kg /
   remaining days; *average required* = forecast kg / days in month. "Today" follows
