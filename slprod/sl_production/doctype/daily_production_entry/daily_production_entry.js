@@ -22,6 +22,7 @@ frappe.ui.form.on("Daily Production Entry", {
 	refresh(frm) {
 		slprod_full_width(frm);
 		dpe_setup_qty_navigation(frm);
+		dpe_setup_qty_keypad(frm);
 		dpe_show_weekday(frm);
 		dpe_check_already_entered(frm);
 		const grid = frm.fields_dict.items.grid;
@@ -251,6 +252,26 @@ function dpe_setup_qty_navigation(frm) {
 		},
 		true
 	);
+}
+
+// 0.1.12: numeric keypad on phones for Qty (grid cell and row edit form). The grid creates the
+// inputs lazily when a row is edited, so they are tagged as they appear; focusin covers any
+// input that appears between two observer callbacks. inputmode only changes the on-screen
+// keyboard: desktop typing, parsing and the Enter/Tab navigation above are unchanged.
+function dpe_setup_qty_keypad(frm) {
+	const wrapper = frm.fields_dict.items.grid.wrapper.get(0);
+	if (!wrapper || wrapper.dataset.slprodQtyKeypad) return;
+	wrapper.dataset.slprodQtyKeypad = "1";
+	const SELECTOR = 'input[data-fieldname="qty"]';
+	const tag = (input) => {
+		if (input.getAttribute("inputmode") !== "decimal") input.setAttribute("inputmode", "decimal");
+	};
+	const tag_all = () => wrapper.querySelectorAll(SELECTOR).forEach(tag);
+	tag_all();
+	wrapper.addEventListener("focusin", (e) => e.target.matches && e.target.matches(SELECTOR) && tag(e.target), true);
+	if (window.MutationObserver) {
+		new MutationObserver(tag_all).observe(wrapper, { childList: true, subtree: true });
+	}
 }
 
 // Full page width on this form (and its grid), back to the user's own setting on leave.

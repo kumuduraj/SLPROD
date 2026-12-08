@@ -138,8 +138,10 @@ class SLProdDashboard {
 
 	make_buttons() {
 		if (SLProdDashboard.can_create_entry()) {
+			// short_label: below md Frappe shows "New Entry" instead of an icon-only button
+			// (the "add" icon has no glyph in the v16 icon set, so phones showed an empty square)
 			this.page.set_primary_action(
-				__("New Daily Production Entry"),
+				{ label: __("New Daily Production Entry"), short_label: __("New Entry") },
 				() => frappe.new_doc("Daily Production Entry"),
 				"add"
 			);

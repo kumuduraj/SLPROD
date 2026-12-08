@@ -36,7 +36,7 @@ add_to_apps_screen = [
 
 # include js, css files in header of desk.html
 # versioned filename (nginx caches /assets for a year): bump on every change
-app_include_css = ["/assets/slprod/css/slprod_desk_v4.css"]
+app_include_css = ["/assets/slprod/css/slprod_desk_v5.css"]
 
 # "Change Password" for production users: Frappe's own /update-password page (asks for the old
 # password, applies the password policy). v16 shows Navbar Settings rows in the sidebar header

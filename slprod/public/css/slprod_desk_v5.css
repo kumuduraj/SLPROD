@@ -1,0 +1,88 @@
+/*
+ * slprod desk CSS. Versioned filename: nginx caches /assets for a year, so rename
+ * (slprod_desk_v6.css, ...) and update hooks.py app_include_css on every change.
+ */
+
+/*
+ * Sidebar collapse arrow: Frappe draws it at opacity 0 until the sidebar edge is hovered.
+ * Keep it visible, only while the sidebar shows the Production module (the sidebar's
+ * data-title is the module sidebar's label, "Production"), so other apps' sidebars are
+ * untouched. Only visibility changes: position, size and the mobile rule (display: none
+ * below md) stay Frappe's own.
+ */
+.body-sidebar-container:has(.body-sidebar[data-title="Production"]) .sidebar-collapse-arrow,
+.body-sidebar-container:has(.body-sidebar[data-title="SL Production"]) .sidebar-collapse-arrow {
+	opacity: 1;
+	pointer-events: auto;
+}
+
+/*
+ * Production workspace at full width. Frappe sets body[data-route] on every route, and the
+ * workspace's route is "Workspaces/Production", so no other workspace is affected. Frappe caps
+ * the workspace column with `body:not(.full-width) [data-page-route="Workspaces"] .layout-main
+ * { max-width: var(--page-max-width) }` (900px, desktop.scss). Rather than out-rank that rule,
+ * the variable is redefined on this column only, so the cap resolves to none here.
+ */
+body[data-route="Workspaces/Production"] [data-page-route="Workspaces"] .layout-main {
+	--page-max-width: none;
+}
+
+/*
+ * Shortcuts (blocks slprod-sc0..4, shipped in the workspace JSON): Frappe's col-lg-3 puts four
+ * in a row; from 1400px all five share one row. Below that Frappe's own columns wrap them
+ * (3 / 2 / 1 per row). The three number cards are col-md-4 already: one row from md up.
+ */
+@media (min-width: 1400px) {
+	body[data-route="Workspaces/Production"] .ce-block[data-id^="slprod-sc"] {
+		flex: 0 0 20%;
+		max-width: 20%;
+	}
+}
+
+/*
+ * 0.1.12 phones (< 768 px). Desktop is untouched: every rule below is inside this query.
+ */
+@media (max-width: 767.98px) {
+	/* Production workspace: shortcuts are full-width rows with a 44 px tap target (were 31 px) */
+	body[data-route="Workspaces/Production"] .ce-block[data-id^="slprod-sc"] .shortcut-widget-box {
+		min-height: 44px;
+		display: flex;
+		align-items: center;
+	}
+
+	/* Daily Production Entry: the Items grid shows Item, Qty and Kg only. Item Name, UOM and
+	   Weight stay in the row edit form (pencil). Item takes the free width, Qty / Kg 76 px each,
+	   so nothing needs a sideways scroll. */
+	body[data-route^="Form/Daily Production Entry/"] .frappe-control[data-fieldname="items"] .grid-static-col[data-fieldname="item_name"],
+	body[data-route^="Form/Daily Production Entry/"] .frappe-control[data-fieldname="items"] .grid-static-col[data-fieldname="uom"],
+	body[data-route^="Form/Daily Production Entry/"] .frappe-control[data-fieldname="items"] .grid-static-col[data-fieldname="weight_gms"] {
+		display: none !important;
+	}
+	body[data-route^="Form/Daily Production Entry/"] .frappe-control[data-fieldname="items"] .grid-static-col[data-fieldname="item_code"] {
+		flex: 1 1 0 !important;
+		width: auto !important;
+		min-width: 0 !important;
+	}
+	body[data-route^="Form/Daily Production Entry/"] .frappe-control[data-fieldname="items"] .grid-static-col[data-fieldname="qty"],
+	body[data-route^="Form/Daily Production Entry/"] .frappe-control[data-fieldname="items"] .grid-static-col[data-fieldname="qty_kg"] {
+		flex: 0 0 76px !important;
+		width: 76px !important;
+	}
+
+	/* Items grids of both slprod forms: pager wraps instead of running off-screen; the buttons
+	   under the grid (Get Items, Add row, ...) get 40 px tap targets */
+	body[data-route^="Form/Daily Production Entry/"] .frappe-control[data-fieldname="items"] .grid-footer > .flex,
+	body[data-route^="Form/Production Forecast/"] .frappe-control[data-fieldname="items"] .grid-footer > .flex {
+		flex-wrap: wrap;
+		row-gap: 8px;
+	}
+	body[data-route^="Form/Daily Production Entry/"] .frappe-control[data-fieldname="items"] .grid-pagination,
+	body[data-route^="Form/Production Forecast/"] .frappe-control[data-fieldname="items"] .grid-pagination {
+		flex-wrap: wrap;
+		max-width: 100%;
+	}
+	body[data-route^="Form/Daily Production Entry/"] .frappe-control[data-fieldname="items"] .grid-buttons .btn,
+	body[data-route^="Form/Daily Production Entry/"] .frappe-control[data-fieldname="items"] .grid-buttons .es-button {
+		min-height: 40px;
+	}
+}

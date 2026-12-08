@@ -44,3 +44,22 @@
 	.slprod-dash .slprod-card-value { font-size: 1.25rem; }
 }
 .slprod-dash .slprod-pill { border-radius: 999px; padding: 1px 8px; font-size: var(--text-xs); font-weight: 600; }
+/* 0.1.12 phones (< 768 px): 15 px side margins (cards touched the screen edge), filters two per row, KPI cards two per row,
+   charts and section cards full width, the item table scrolls inside its own box. */
+@media (max-width: 767.98px) {
+	.slprod-dash { padding-left: var(--padding-md, 15px); padding-right: var(--padding-md, 15px); }
+	.slprod-dash .slprod-filters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: end; }
+	.slprod-dash .slprod-filters .frappe-control { min-width: 0; }
+	.slprod-dash .slprod-filters .slprod-updated { grid-column: 1 / -1; margin-left: 0; text-align: right; }
+	.slprod-dash .slprod-filters .form-control { min-height: 40px; }
+	.slprod-dash .slprod-grid { gap: 10px; }
+	.slprod-dash .slprod-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+	.slprod-dash .slprod-kpis .slprod-card { padding: 12px; }
+	.slprod-dash .slprod-kpis .slprod-card-label { font-size: var(--text-xs, 11px); }
+	.slprod-dash .slprod-card-value { font-size: 1.1rem; white-space: normal; overflow-wrap: anywhere; }
+	.slprod-dash .slprod-sections, .slprod-dash .slprod-charts { grid-template-columns: minmax(0, 1fr); }
+	.slprod-dash .slprod-charts .slprod-card { padding: 12px 8px; overflow: hidden; }
+	.slprod-dash .slprod-table-tools input[type="search"] { flex: 1 1 100%; max-width: none; min-height: 40px; }
+	.slprod-dash .slprod-table-tools label, .slprod-dash .slprod-table-tools .slprod-open-report { min-height: 40px; display: inline-flex; align-items: center; gap: 6px; }
+	.slprod-dash .slprod-table-wrap { max-height: 65vh; overflow: auto; overscroll-behavior: contain; }
+}

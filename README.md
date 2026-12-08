@@ -8,7 +8,7 @@ kg, per item, section and category.
 - Frappe / ERPNext **v16**, Python 3.14. Module: **SL Production**.
 - **No core modification.** The only change to a standard DocType (Item) is via Custom Fields
   shipped as fixtures. No Custom DocPerm on any standard DocType.
-- Version: see `slprod/__init__.py` (`0.1.11`).
+- Version: see `slprod/__init__.py` (`0.1.12`).
 
 ## Install
 
@@ -136,6 +136,25 @@ do not count; an amended entry does not see the entry it replaces. The form show
 rows are entered and shows the tick box only when it is needed. The tick is not copied by
 Duplicate / Amend.
 
+### Phones (0.1.12)
+
+Below 768 px (phone rules only; desktop is unchanged):
+
+- **Daily Production Summary**: only Item Code is frozen (Description scrolls with the day
+  columns, 140 px wide, ellipsis), so the day columns get the rest of the screen. The totals panel
+  sits under the grid instead of floating over it and starts collapsed to the Grand Total; the
+  *Totals* toggle expands it, and the choice is remembered as before. The legend wraps.
+- **Daily Production Entry**: the Items grid shows Item, Qty and Kg only (Item Name, UOM, Weight
+  are in the row edit form). Qty opens the numeric keypad (`inputmode="decimal"`, grid cell and
+  row form). The grid pager wraps; Get Items / Add row are 40 px tap targets. The Production
+  Forecast grid pager wraps too.
+- **Production Dashboard**: 15 px side margins, filters and KPI cards two per row, sections and
+  charts full width, the Items table scrolls inside its own box (65 % of the screen height). The
+  header button reads "New Entry" (it was an empty square: icon only on phones).
+- **Production workspace**: shortcuts are full-width 44 px rows.
+- CSS: `public/css/slprod_desk_v5.css` (workspace, DPE / Forecast grids), the dashboard page CSS
+  and the report's own style block. Appearance dialog, menu rows and login links: evonav 0.4.2.
+
 ### Posting Date in words (0.1.9)
 On **Daily Production Entry** the Posting Date shows the picked date in words underneath (e.g.
 *Sunday, 6 December 2026*), also in the date prompt of *Get Items*, so a wrong day is easy to spot.
@@ -167,7 +186,7 @@ used by the report, the dashboard and the number cards.
   "14.49 %". A v16 card shows a string result as-is; a `{value, fieldtype}` result would be
   shortened ("43.480 K") by `frappe.utils.shorten_number`.
 - **Sidebar collapse arrow** always visible while the sidebar shows the Production module
-  (`public/css/slprod_desk_v4.css` via `app_include_css`; versioned filename because nginx caches
+  (`public/css/slprod_desk_v5.css` via `app_include_css`; versioned filename because nginx caches
   `/assets` for a year: rename on every change). Ctrl+/ and the remembered state are Frappe's own.
 - Dashboard KPIs: *remaining days* includes today; *required run-rate* = to-be-produced kg /
   remaining days; *average required* = forecast kg / days in month. "Today" follows

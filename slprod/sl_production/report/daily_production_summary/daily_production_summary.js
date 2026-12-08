@@ -41,6 +41,12 @@
 	const ROOT_RANK = { "Process Meat": 0, Crumb: 1, "": 2 };
 	const GRAND_TOTAL_RANK = 3;
 	const FROZEN = ["item_code", "item_name"];
+	// 0.1.12 phones (< 768 px, decided when the grid is built): only Item Code is frozen and
+	// Description is narrowed (ellipsis via STYLE), so the day columns get the rest of the screen.
+	const PHONE_MAX = 767.98;
+	const is_phone = () => window.matchMedia(`(max-width: ${PHONE_MAX}px)`).matches;
+	const PHONE_FROZEN = ["item_code"];
+	const PHONE_DESCRIPTION_WIDTH = 140;
 	const NUMERIC = ["Int", "Float", "Percent", "Currency"];
 	const DAY_KG = /^day_kg_(\d+)$/;
 	const DAY_QTY = /^day_(\d+)$/;
@@ -117,6 +123,17 @@
 		white-space: nowrap; overflow-x: auto;
 	}
 	.slprod-dps-legend__sep { margin: 0 8px; }
+	/* 0.1.12 phones: the panel sits under the grid instead of floating over it, and the grid is
+	   sized so that, scrolled past the filters, grid + panel fill the screen above the bottom bar.
+	   Description cells end in an ellipsis; the legend wraps instead of being cut off. */
+	@media (max-width: 767.98px) {
+		.${ACTIVE_CLASS} .report-wrapper .dt-scrollable {
+			height: max(240px, calc(100vh - 215px - var(--slprod-panel-h, 0px))) !important;
+		}
+		.${ACTIVE_CLASS} .slprod-dps-panel { position: static; margin: 0 0 8px; }
+		.${ACTIVE_CLASS} .slprod-dps-panel__toggle { min-height: 40px; padding-right: 8px; }
+		.${ACTIVE_CLASS} .slprod-dps-legend { margin: 0 0 6px; white-space: normal; }
+	}
 	@media print { .slprod-dps-panel { display: none !important; } }
 	`;
 
@@ -208,6 +225,13 @@
 		const rules = [];
 		dm.getColumns().forEach((column) => {
 			const fieldname = column.fieldname || column.id || "";
+			if (fieldname === "item_name") {
+				// phones: the narrowed Description ends in an ellipsis
+				rules.push(
+					`@media (max-width: ${PHONE_MAX}px) { ${scope} .dt-cell--col-${column.colIndex} .dt-cell__content ` +
+						`{ overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } }`
+				);
+			}
 			const day = day_of(fieldname);
 			if (!day) return;
 			const kind = DAY_KG.test(fieldname) ? "kg" : "qty";
@@ -275,12 +299,16 @@
 	};
 
 	// ---- totals panel ------------------------------------------------------------------
+	// Stored choice wins; with none, phones start collapsed (Grand Total only), wider screens open.
 	const panel_collapsed = () => {
+		let stored = null;
 		try {
-			return localStorage.getItem(PANEL_STATE_KEY) === "1";
+			stored = localStorage.getItem(PANEL_STATE_KEY);
 		} catch (e) {
-			return false;
+			stored = null;
 		}
+		if (stored === "1" || stored === "0") return stored === "1";
+		return is_phone();
 	};
 	const set_panel_collapsed = (flag) => {
 		try {
@@ -466,9 +494,12 @@
 		},
 
 		get_datatable_options(options) {
+			const phone = is_phone();
+			const frozen = phone ? PHONE_FROZEN : FROZEN;
 			(options.columns || []).forEach((column) => {
 				const fieldname = column.fieldname || column.id;
-				if (FROZEN.includes(fieldname)) column.sticky = true;
+				if (frozen.includes(fieldname)) column.sticky = true;
+				if (phone && fieldname === "item_name") column.width = PHONE_DESCRIPTION_WIDTH;
 				column.sortValue = make_sort_value(column);
 			});
 			return options;
