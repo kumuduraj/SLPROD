@@ -8,7 +8,7 @@ kg, per item, section and category.
 - Frappe / ERPNext **v16**, Python 3.14. Module: **SL Production**.
 - **No core modification.** The only change to a standard DocType (Item) is via Custom Fields
   shipped as fixtures. No Custom DocPerm on any standard DocType.
-- Version: see `slprod/__init__.py` (`0.1.12`).
+- Version: see `slprod/__init__.py` (`0.1.13`).
 
 ## Install
 
@@ -61,15 +61,21 @@ weight later does not rewrite past entries or forecasts.
   *Show Daily As*: **Qty + Kg** (always the value on opening, whatever was used last or is in the URL; switching afterwards works as usual — `1 Dec (UOM)` / `1 Dec (Kg)` per day, weekday as header
   tooltip), *Default UOM* (only the (UOM) columns) or *Kg* (only the (Kg) columns). Day columns are
   coloured by type on header and cells: (UOM) = output in the item's UOM, yellow; (Kg) = converted
-  to kg, green + bold; a 2 px separator starts each day's pair; today's pair is framed with a 2 px
-  primary-button-colour outline (`--btn-primary`, visible in light and dark). A legend line above
-  the grid explains this:
+  to kg, green + bold; a 2 px separator starts each day's pair. **Today** (0.1.13; only when the selected month is the
+  current month): both headers solid Gills red (the skin's `--primary`) with white bold text and
+  the label suffix " • Today" (on screen only: export re-runs the report on the server and keeps
+  the plain labels; the weekday tooltip is unchanged); the pair is framed with a 3 px red inset
+  frame (left of (UOM), right of (Kg), top on the header, bottom on the Grand Total row), and its
+  yellow / green cells are mixed with 15 % red. Days after today are at 50 % opacity. On open and
+  after every refresh (Refresh, filter change, live update) the grid scrolls sideways so today's
+  pair sits just right of the frozen columns. A legend line above the grid explains this:
 
   | Colour | Column | Meaning |
   |---|---|---|
   | yellow, normal | `1 Dec (UOM)` | that day's output in the item's own UOM (Nos or Kg) |
   | green, **bold** | `1 Dec (Kg)` | the same output converted to kg: qty × weight (g) / 1000, for any UOM (as in the Excel) |
-  | 2 px outline | today's pair | the current day (only when the selected month is the current month) |
+  | red header, red frame | today's pair | the current day (only when the selected month is the current month) |
+  | 50 % opacity | later days | days still to come this month |
 
   Kg-UOM items show the same number in both columns unless their weight is not 1000 g (7 such
   items, see *Data issues to fix in Item master*). Section and Grand Total rows have no (UOM) day totals
@@ -85,7 +91,8 @@ weight later does not rewrite past entries or forecasts.
   carries raw values in the displayed order (no formatting markup, empty cells stay empty).
 - **Production Dashboard** page (`/desk/production-dashboard`): KPI cards, section cards,
   3 charts, searchable/sortable item table, auto-refresh every 5 minutes. *Show Daily Columns*
-  adds the same `1 Dec (UOM)` / `1 Dec (Kg)` day pairs, colours and today outline as the report.
+  adds the same `1 Dec (UOM)` / `1 Dec (Kg)` day pairs, colours and today treatment as the report
+  (red headers, frame, later days dimmed; the table scrolls to today when shown / refreshed).
 - **Production** workspace + sidebar with 3 number cards (Today's Output Kg, MTD Output Kg,
   MTD Achievement %).
 

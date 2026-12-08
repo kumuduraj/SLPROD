@@ -65,7 +65,13 @@
 	];
 	// Day columns: (UOM) = output in the item's UOM, (Kg) = converted to kg.
 	const DAY_COLORS = { qty: "var(--bg-yellow)", kg: "var(--bg-green)" };
-	const TODAY_LINE = "var(--btn-primary)";
+	// 0.1.13: today is the Gills red (the skin's --primary); frame 3 px, inset box-shadows only so
+	// the datatable's cell borders and virtual scrolling cannot break it.
+	const TODAY_LINE = "var(--primary)";
+	const TODAY_FRAME = 3;
+	const TODAY_SUFFIX = ` \u2022 ${__("Today")}`;
+	// today's pair keeps its yellow / green identity, one step stronger
+	const today_bg = (kind) => `color-mix(in srgb, ${DAY_COLORS[kind]}, ${TODAY_LINE} 15%)`;
 	const PANEL_STATE_KEY = "slprod.daily_production_summary.panel_collapsed";
 	const ACTIVE_CLASS = "slprod-dps-active";
 	const STATUS_CLASS = "slprod-dps-status-hidden";
@@ -190,25 +196,34 @@
 		if (show_daily_as() !== "Qty + Kg") return ["left", "right"];
 		return DAY_KG.test(fieldname) ? ["right"] : ["left"];
 	};
-	const edge_shadow = (edges, top = false) =>
+	const edge_shadow = (edges, top = false, bottom = false) =>
 		[
-			edges.includes("left") ? `inset 2px 0 0 ${TODAY_LINE}` : "",
-			edges.includes("right") ? `inset -2px 0 0 ${TODAY_LINE}` : "",
-			top ? `inset 0 2px 0 ${TODAY_LINE}` : "",
+			edges.includes("left") ? `inset ${TODAY_FRAME}px 0 0 ${TODAY_LINE}` : "",
+			edges.includes("right") ? `inset -${TODAY_FRAME}px 0 0 ${TODAY_LINE}` : "",
+			top ? `inset 0 ${TODAY_FRAME}px 0 ${TODAY_LINE}` : "",
+			bottom ? `inset 0 -${TODAY_FRAME}px 0 ${TODAY_LINE}` : "",
 		]
 			.filter(Boolean)
 			.join(",");
 
-	// Weekday tooltip on day headers, e.g. "Tuesday, 1 December 2026".
+	// Weekday tooltip on day headers, e.g. "Tuesday, 1 December 2026". 0.1.13: today's two
+	// headers also get " • Today" -- on screen only (export re-runs the report on the server, so
+	// exported headers keep the report's own labels).
 	let day_title_observer = null;
 	const set_day_titles = (datatable) => {
+		const today_day = cint(((frappe.query_report.data || [])[0] || {})._today_day);
 		datatable.datamanager.getColumns().forEach((column) => {
 			if (!column.day_title) return;
 			const header = datatable.header.querySelector(`.dt-cell--header-${column.colIndex}`);
 			if (!header) return;
-			[header, header.querySelector(".dt-cell__content")].forEach((el) => {
+			const content = header.querySelector(".dt-cell__content");
+			[header, content].forEach((el) => {
 				if (el && el.getAttribute("title") !== column.day_title) el.setAttribute("title", column.day_title);
 			});
+			const is_today = today_day && day_of(column.fieldname || column.id || "") === today_day;
+			if (content && is_today && !content.querySelector(".slprod-today-suffix")) {
+				$(`<span class="slprod-today-suffix">${frappe.utils.escape_html(TODAY_SUFFIX)}</span>`).appendTo(content);
+			}
 		});
 	};
 
@@ -222,6 +237,8 @@
 		const pairs = show_daily_as() === "Qty + Kg";
 		const data = frappe.query_report.data || [];
 		const today_day = cint((data[0] || {})._today_day);
+		// the Grand Total row is the last row in every sort order: today's frame closes on it
+		const total_index = data.findIndex((row) => row && row._row_type === "total");
 		const rules = [];
 		dm.getColumns().forEach((column) => {
 			const fieldname = column.fieldname || column.id || "";
@@ -248,8 +265,23 @@
 			}
 			if (day === today_day) {
 				const edges = today_edges(fieldname);
-				rules.push(`${cell}:not(.dt-cell--filter) { box-shadow: ${edge_shadow(edges)}; }`);
-				rules.push(`${cell}.dt-cell--header { box-shadow: ${edge_shadow(edges, true)}; }`);
+				rules.push(
+					`${cell}:not(.dt-cell--filter) { background-color: ${today_bg(kind)}; box-shadow: ${edge_shadow(edges)}; }`
+				);
+				rules.push(
+					`${cell}.dt-cell--header { background-color: ${TODAY_LINE}; box-shadow: ${edge_shadow(edges, true)}; }`
+				);
+				rules.push(`${cell}.dt-cell--header .dt-cell__content { color: #fff; font-weight: 700; }`);
+				rules.push(`${cell}.dt-cell--header .dt-dropdown__toggle { color: #fff; }`);
+				if (total_index >= 0) {
+					rules.push(
+						`${scope} .dt-row-${total_index} .dt-cell--col-${column.colIndex} ` +
+							`{ box-shadow: ${edge_shadow(edges, false, true)}; }`
+					);
+				}
+			} else if (today_day && day > today_day) {
+				// days still to come this month: half strength, so the eye goes to today and the past
+				rules.push(`${cell}:not(.dt-cell--filter) { opacity: 0.5; }`);
 			}
 		});
 		set_day_titles(datatable);
@@ -273,7 +305,7 @@
 		const parts = [];
 		if (mode !== "Kg") parts.push(swatch(DAY_COLORS.qty) + __("Day output in item UOM (Nos/Kg)"));
 		if (mode !== "Default UOM") parts.push(swatch(DAY_COLORS.kg) + `<b>${__("Day output converted to Kg")}</b>`);
-		parts.push(swatch("transparent", `2px solid ${TODAY_LINE}`) + __("outline = today"));
+		parts.push(swatch(TODAY_LINE, `1px solid ${TODAY_LINE}`) + __("Today"));
 		$(`<div class="slprod-dps-legend">${parts.join('<span class="slprod-dps-legend__sep">·</span>')}</div>`)
 			.insertBefore(report.$report);
 	};
@@ -291,6 +323,28 @@
 		datatable.columnmanager.setColumnWidth(column.colIndex);
 		datatable.style.refreshStickyColumns();
 		datatable.style.setBodyStyle();
+	};
+
+	// 0.1.13: bring today's pair to just right of the frozen columns (current month only; other
+	// months have no _today_day). Runs after every refresh: open, Refresh, filter change.
+	const scroll_to_today = (report) => {
+		const datatable = report.datatable;
+		const today_day = cint(((report.data || [])[0] || {})._today_day);
+		if (!datatable || !today_day || !datatable.bodyScrollable) return;
+		const column = datatable.datamanager
+			.getColumns()
+			.find((c) => day_of(c.fieldname || c.id || "") === today_day);
+		const header = column && datatable.header.querySelector(`.dt-cell--header-${column.colIndex}`);
+		if (!header) return;
+		// right edge of the frozen block = right edge of the last sticky header cell
+		let frozen_right = datatable.bodyScrollable.getBoundingClientRect().left;
+		datatable.header.querySelectorAll(".dt-row-header .dt-cell--header").forEach((el) => {
+			if (getComputedStyle(el).position === "sticky") {
+				frozen_right = Math.max(frozen_right, el.getBoundingClientRect().right);
+			}
+		});
+		const scroller = datatable.bodyScrollable;
+		scroller.scrollLeft = Math.max(0, scroller.scrollLeft + header.getBoundingClientRect().left - frozen_right);
 	};
 
 	const tree_action = (report, action) => {
@@ -491,6 +545,8 @@
 
 		after_refresh(report) {
 			render_panel(report);
+			// after the datatable has laid out its columns
+			requestAnimationFrame(() => scroll_to_today(report));
 		},
 
 		get_datatable_options(options) {
@@ -562,7 +618,7 @@
 			// item rows get column colour + today's outline from the per-render stylesheet; tinted
 			// rows cover the cell with fill(), so they repeat today's outline themselves
 			const is_today = day && data._today_day && day === cint(data._today_day);
-			if (is_today && bg) style += `box-shadow:${edge_shadow(today_edges(fieldname))};`;
+			if (is_today && bg) style += `box-shadow:${edge_shadow(today_edges(fieldname), false, type === "total")};`;
 
 			return bg || style ? fill(value, bg, style) : value;
 		},

@@ -89,6 +89,7 @@ class SLProdDashboard {
 		this.$body.find(".slprod-show-days").prop("checked", this.show_days).on("change", (e) => {
 			this.show_days = e.target.checked;
 			this.save_show_days();
+			this.scroll_today_pending = true;
 			this.render_table();
 		});
 		this.$body.find(".slprod-open-report").on("click", () => this.open_report());
@@ -266,6 +267,7 @@ class SLProdDashboard {
 		this.render_kpis();
 		this.render_sections();
 		this.render_charts();
+		this.scroll_today_pending = true; // open, Refresh, filter change, live update
 		this.render_table();
 	}
 
@@ -415,16 +417,29 @@ class SLProdDashboard {
 			for (let day = 1; day <= d.days_in_month; day++) {
 				const month = (d.day_labels[String(day)] || "").split("-")[1] || "";
 				const today = d.kpis.today_in_month && d.kpis.today_day === day;
+				// 0.1.13: days still to come this month are dimmed; today's headers say so
+				const future = d.kpis.today_in_month && day > d.kpis.today_day;
 				const title = SLProdDashboard.day_title(d.year, d.month_no, day);
+				const suffix = today ? ` \u2022 ${__("Today")}` : "";
 				cols.push(
-					{ field: `day_${day}`, label: `${day} ${month} (${__("UOM")})`, num: 1, day, kind: "uom", today, title },
-					{ field: `day_kg_${day}`, label: `${day} ${month} (${__("Kg")})`, num: 1, day, kind: "kg", today, title }
+					{ field: `day_${day}`, label: `${day} ${month} (${__("UOM")})${suffix}`, num: 1, day, kind: "uom", today, future, title },
+					{ field: `day_kg_${day}`, label: `${day} ${month} (${__("Kg")})${suffix}`, num: 1, day, kind: "kg", today, future, title }
 				);
 			}
 		}
 		cols.push({ field: "balance_kg", label: __("Balance Kg"), num: 1 });
 		cols.push({ field: "achievement_pct", label: "%", num: 1, progress: 1 });
 		return cols;
+	}
+
+	// 0.1.13: bring today's pair to the left of the Items table's own scroll box, keeping the Item
+	// column's width in view before it (the table has no frozen columns). Current month only.
+	scroll_to_today($table) {
+		const th = $table.find("th.slprod-today").get(0);
+		const wrap = $table.closest(".slprod-table-wrap").get(0);
+		if (!th || !wrap) return;
+		const first = $table.find("th").get(0);
+		wrap.scrollLeft = Math.max(0, th.offsetLeft - (first ? first.offsetWidth : 0));
 	}
 
 	static day_title(year, month_no, day) {
@@ -438,7 +453,8 @@ class SLProdDashboard {
 		return [
 			`slprod-day-${c.kind}`,
 			c.kind === "uom" ? "slprod-day-start" : "",
-			c.today ? `slprod-today-${c.kind}` : "",
+			c.today ? `slprod-today slprod-today-${c.kind}` : "",
+			c.future ? "slprod-future" : "",
 		].join(" ");
 	}
 
@@ -508,6 +524,10 @@ class SLProdDashboard {
 
 		const $table = this.$body.find("table.slprod-table");
 		$table.html(`<thead><tr>${head}</tr></thead><tbody>${body}</tbody>`);
+		if (this.scroll_today_pending) {
+			this.scroll_today_pending = false;
+			this.scroll_to_today($table);
+		}
 		$table.find("th").on("click", (e) => {
 			const field = $(e.currentTarget).attr("data-field");
 			this.sort = { field, dir: this.sort.field === field ? -this.sort.dir : 1 };

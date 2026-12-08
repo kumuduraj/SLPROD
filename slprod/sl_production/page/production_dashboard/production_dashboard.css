@@ -28,10 +28,19 @@
 .slprod-dash table.slprod-table th.slprod-day-uom, .slprod-dash table.slprod-table td.slprod-day-uom { background: var(--bg-yellow); }
 .slprod-dash table.slprod-table th.slprod-day-kg, .slprod-dash table.slprod-table td.slprod-day-kg { background: var(--bg-green); font-weight: 700; }
 .slprod-dash table.slprod-table .slprod-day-start { border-left: 2px solid var(--dark-border-color); }
-.slprod-dash table.slprod-table .slprod-today-uom { box-shadow: inset 2px 0 0 var(--btn-primary); }
-.slprod-dash table.slprod-table .slprod-today-kg { box-shadow: inset -2px 0 0 var(--btn-primary); }
-.slprod-dash table.slprod-table th.slprod-today-uom { box-shadow: inset 2px 0 0 var(--btn-primary), inset 0 2px 0 var(--btn-primary); }
-.slprod-dash table.slprod-table th.slprod-today-kg { box-shadow: inset -2px 0 0 var(--btn-primary), inset 0 2px 0 var(--btn-primary); }
+/* 0.1.13 today: Gills red headers (skin --primary) with white bold text, a 3 px inset frame
+   around the pair (left of UOM, right of Kg, top on the header, bottom on the last row), the
+   yellow / green one step stronger; days still to come this month at half strength */
+.slprod-dash table.slprod-table td.slprod-today-uom { background: color-mix(in srgb, var(--bg-yellow), var(--primary) 15%); }
+.slprod-dash table.slprod-table td.slprod-today-kg { background: color-mix(in srgb, var(--bg-green), var(--primary) 15%); }
+.slprod-dash table.slprod-table th.slprod-today { background: var(--primary); color: #fff; font-weight: 700; }
+.slprod-dash table.slprod-table .slprod-today-uom { box-shadow: inset 3px 0 0 var(--primary); }
+.slprod-dash table.slprod-table .slprod-today-kg { box-shadow: inset -3px 0 0 var(--primary); }
+.slprod-dash table.slprod-table th.slprod-today-uom { box-shadow: inset 3px 0 0 var(--primary), inset 0 3px 0 var(--primary); }
+.slprod-dash table.slprod-table th.slprod-today-kg { box-shadow: inset -3px 0 0 var(--primary), inset 0 3px 0 var(--primary); }
+.slprod-dash table.slprod-table tbody tr:last-child td.slprod-today-uom { box-shadow: inset 3px 0 0 var(--primary), inset 0 -3px 0 var(--primary); }
+.slprod-dash table.slprod-table tbody tr:last-child td.slprod-today-kg { box-shadow: inset -3px 0 0 var(--primary), inset 0 -3px 0 var(--primary); }
+.slprod-dash table.slprod-table .slprod-future { opacity: 0.5; }
 .slprod-dash .slprod-progress { display: flex; align-items: center; gap: 6px; min-width: 120px; }
 .slprod-dash .slprod-progress-track { flex: 1; height: 6px; background: var(--subtle-fg); border-radius: 3px; overflow: hidden; }
 .slprod-dash .slprod-progress-bar { height: 100%; border-radius: 3px; }
