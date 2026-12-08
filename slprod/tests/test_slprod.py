@@ -366,6 +366,50 @@ class TestSLProduction(IntegrationTestCase):
 		self.assertAlmostEqual(filtered["totals"]["output_kg"], 7.0)
 		self.assertEqual(get_summary(FIX_YEAR, 3)["totals"]["output_kg"], t["output_kg"])
 
+	def test_13_already_entered_guard(self):
+		from slprod.sl_production.doctype.daily_production_entry.daily_production_entry import (
+			get_already_entered,
+		)
+
+		day = f"{FIX_YEAR}-06-10"
+		first = dpe(day, [("SLPT-NOS-250", 10), ("SLPT-KG-1000", 2)], submit=True)
+		dpe(day, [("SLPT-NOS-500", 3)])  # draft: never counts
+
+		# same item, same date, no tick -> refused, message names the other entry and its qty
+		second = dpe(day, [("SLPT-NOS-250", 5)], save=False)
+		second.section = "Crumb"  # Section does not change the rule
+		with self.assertRaises(frappe.ValidationError) as ctx:
+			second.insert(ignore_permissions=True)
+		self.assertIn(first.name, str(ctx.exception))
+		self.assertIn("10", str(ctx.exception))
+
+		# genuine second batch: ticked -> saved and submitted, both count in the summary
+		second.confirm_additional_production = 1
+		second.insert(ignore_permissions=True)
+		second.submit()
+		self.assertEqual(
+			get_summary(FIX_YEAR, "June", item_code="SLPT-NOS-250")["rows"][0]["day_10"], 15
+		)
+
+		# a third entry sees both submitted entries
+		found = get_already_entered(day, ["SLPT-NOS-250", "SLPT-NOS-500"])
+		self.assertEqual(sorted(e["entry"] for e in found["items"]["SLPT-NOS-250"]), sorted([first.name, second.name]))
+		self.assertNotIn("SLPT-NOS-500", found["items"], "draft entries do not count")
+
+		# other date, other item, draft and cancelled entries: no tick needed
+		dpe(f"{FIX_YEAR}-06-11", [("SLPT-NOS-250", 1)], submit=True)
+		dpe(day, [("SLPT-NOS-500", 1)], submit=True)
+		first.cancel()
+		dpe(day, [("SLPT-KG-1000", 4)], submit=True)  # only `first` (now cancelled) had it
+
+		# amending a cancelled entry does not see itself; the tick is not copied
+		second.cancel()
+		amended = frappe.copy_doc(second, ignore_no_copy=False)  # as the form's Amend does
+		amended.docstatus = 0
+		amended.amended_from = second.name
+		self.assertFalse(amended.confirm_additional_production, "no_copy: the tick is not carried over")
+		amended.insert(ignore_permissions=True)  # first + second cancelled: nothing left to clash
+
 	def test_11_summary_no_forecast_month(self):
 		dpe(f"{FIX_YEAR}-04-05", [("SLPT-NOS-250", 8)], submit=True)
 		s = get_summary(FIX_YEAR, "April")

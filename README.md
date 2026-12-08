@@ -8,7 +8,7 @@ kg, per item, section and category.
 - Frappe / ERPNext **v16**, Python 3.14. Module: **SL Production**.
 - **No core modification.** The only change to a standard DocType (Item) is via Custom Fields
   shipped as fixtures. No Custom DocPerm on any standard DocType.
-- Version: see `slprod/__init__.py` (`0.1.10`).
+- Version: see `slprod/__init__.py` (`0.1.11`).
 
 ## Install
 
@@ -125,6 +125,16 @@ said *"This report was generated X minutes ago"*. Nothing was cached on the serv
   commit); every open desk then refreshes the report, the Production workspace or the
   **Production Dashboard** if one of them is on screen.
 The *"generated X minutes ago"* line is hidden for this report only.
+
+### Already entered for this date (0.1.11)
+Saving a **Daily Production Entry** that contains an item already in a **submitted** entry for the
+same Posting Date is refused, with a list of the other entries and their quantities (*Already
+entered for this date*). For a genuine further batch, tick **Confirm additional production** and save
+again: the entry is saved with an orange *Additional production confirmed* message showing the same
+list. Section does not change the rule (it only limits *Get Items*); drafts and cancelled entries
+do not count; an amended entry does not see the entry it replaces. The form shows the list while
+rows are entered and shows the tick box only when it is needed. The tick is not copied by
+Duplicate / Amend.
 
 ### Posting Date in words (0.1.9)
 On **Daily Production Entry** the Posting Date shows the picked date in words underneath (e.g.

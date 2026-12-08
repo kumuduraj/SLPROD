@@ -12,6 +12,7 @@
   "section",
   "column_break_section",
   "shift",
+  "confirm_additional_production",
   "amended_from",
   "section_break_items",
   "items",
@@ -57,6 +58,15 @@
    "in_standard_filter": 1,
    "label": "Shift",
    "options": "\nDay\nNight"
+  },
+  {
+   "default": "0",
+   "description": "Tick only for a genuine further batch of an item that is already in a submitted entry for this date.",
+   "fieldname": "confirm_additional_production",
+   "fieldtype": "Check",
+   "label": "Confirm additional production",
+   "no_copy": 1,
+   "print_hide": 1
   },
   {
    "fieldname": "amended_from",
@@ -126,7 +136,7 @@
  ],
  "is_submittable": 1,
  "links": [],
- "modified": "2026-12-06 12:30:00.000000",
+ "modified": "2026-12-09 10:00:00.000000",
  "modified_by": "Administrator",
  "module": "SL Production",
  "name": "Daily Production Entry",

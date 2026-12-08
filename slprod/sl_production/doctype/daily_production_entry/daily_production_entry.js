@@ -23,6 +23,7 @@ frappe.ui.form.on("Daily Production Entry", {
 		slprod_full_width(frm);
 		dpe_setup_qty_navigation(frm);
 		dpe_show_weekday(frm);
+		dpe_check_already_entered(frm);
 		const grid = frm.fields_dict.items.grid;
 		if (frm.doc.docstatus === 0 && (frm.perm[0]?.write || frm.perm[0]?.create)) {
 			// top-level button, plus the same action under the Items grid
@@ -35,12 +36,58 @@ frappe.ui.form.on("Daily Production Entry", {
 
 	posting_date(frm) {
 		dpe_show_weekday(frm);
+		dpe_check_already_entered(frm);
+	},
+
+	confirm_additional_production(frm) {
+		dpe_check_already_entered(frm);
 	},
 
 	items_remove(frm) {
 		dpe_calculate_totals(frm);
+		dpe_check_already_entered(frm);
 	},
 });
+
+// 0.1.11: items already in a submitted entry for the same date. The server refuses the save
+// unless "Confirm additional production" is ticked; this shows the list while entering and shows
+// the tick box only when it is needed (or already ticked).
+function dpe_check_already_entered(frm) {
+	clearTimeout(frm.__slprod_dup_timer);
+	frm.__slprod_dup_timer = setTimeout(() => dpe_run_already_entered(frm), 400);
+}
+
+function dpe_run_already_entered(frm) {
+	const show_box = (found) =>
+		frm.toggle_display("confirm_additional_production", !!(found || frm.doc.confirm_additional_production));
+	if (frm.doc.docstatus !== 0) {
+		frm.set_intro("");
+		return show_box(false);
+	}
+	const codes = (frm.doc.items || []).filter((r) => r.item_code && flt(r.qty) > 0).map((r) => r.item_code);
+	if (!frm.doc.posting_date || !codes.length) {
+		frm.set_intro("");
+		return show_box(false);
+	}
+	frappe
+		.xcall(`${DPE_METHOD}.get_already_entered`, {
+			posting_date: frm.doc.posting_date,
+			item_codes: codes,
+			name: frm.is_new() ? null : frm.doc.name,
+		})
+		.then((r) => {
+			const found = r && r.message;
+			if (found) {
+				const hint = frm.doc.confirm_additional_production
+					? __("Confirmed as additional production.")
+					: __("Tick Confirm additional production if this is a genuine further batch; otherwise remove these rows.");
+				frm.set_intro(`${found}<br>${hint}`, "orange");
+			} else {
+				frm.set_intro("");
+			}
+			show_box(found);
+		});
+}
 
 // 0.1.9: the picked date in words under Posting Date, e.g. "Sunday, 6 December 2026".
 function dpe_date_in_words(date) {
@@ -64,10 +111,12 @@ frappe.ui.form.on("Daily Production Entry Item", {
 				}
 				return frappe.model.set_value(cdt, cdn, values);
 			})
-			.then(() => dpe_calculate_row(frm, cdt, cdn));
+			.then(() => dpe_calculate_row(frm, cdt, cdn))
+			.then(() => dpe_check_already_entered(frm));
 	},
 	qty(frm, cdt, cdn) {
 		dpe_calculate_row(frm, cdt, cdn);
+		dpe_check_already_entered(frm);
 	},
 });
 
