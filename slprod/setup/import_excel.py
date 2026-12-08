@@ -10,6 +10,13 @@ bench --site <site> execute slprod.setup.import_excel.verify
 Only cached cell values are read (data_only=True): the workbook has external links.
 Creates/updates Items (production fields only), Production Forecast PF-2026-12 and one
 submitted Daily Production Entry per day with output. No stock transactions are made.
+
+replace_entries=1 (0.1.10): only (re)creates the daily entries from the file, e.g. a newer copy of
+the same workbook. Items and the forecast must already match the file and no draft / submitted
+entry may exist on a date in the file (cancel and delete those first); otherwise nothing is written.
+
+bench --site <site> execute slprod.setup.import_excel.run \
+	--kwargs "{'path': '/home/rajerp/cc-tmp/Daily_Production_Summary_Report_2026-12-08.xlsx', 'replace_entries': 1, 'dry_run': 1}"
 """
 
 import datetime
@@ -21,6 +28,7 @@ SHEET = "02.12"
 FIRST_ROW, LAST_ROW, HEADER_ROW = 4, 316, 3
 YEAR, MONTH = 2026, "December"
 REMARK = "Imported from Excel 02.12"
+REPLACE_REMARK = "Imported from Excel 2026-12-08"  # replace_entries default (second workbook)
 ITEM_GROUP = "Products"
 UOM_MAP = {"kg": "Kg", "1kg": "Kg", "nos": "Nos", "250g": "Nos"}
 GRAM_UOMS = {"250g": 250}
@@ -39,11 +47,13 @@ COL = {
 FIRST_DAY_COL, LAST_DAY_COL = 12, 42  # L .. AP = 2026-12-01 .. 2026-12-31
 
 
-def run(path, sheet=SHEET, dry_run=1):
+def run(path, sheet=SHEET, dry_run=1, replace_entries=0, remark=None):
 	dry_run = int(dry_run)
 	frappe.only_for("System Manager")
 	data = read_sheet(path, sheet)
 	plan = build_plan(data)
+	if int(replace_entries):
+		return run_replace_entries(plan, dry_run, remark or REPLACE_REMARK)
 	print_plan(plan, dry_run)
 	if dry_run:
 		frappe.db.rollback()
@@ -332,16 +342,16 @@ def apply_forecast(plan):
 	}
 
 
-def existing_entry(date):
+def existing_entry(date, remark=REMARK):
 	return frappe.db.get_value(
-		"Daily Production Entry", {"posting_date": date, "remarks": REMARK, "docstatus": ("!=", 2)}, "name"
+		"Daily Production Entry", {"posting_date": date, "remarks": remark, "docstatus": ("!=", 2)}, "name"
 	)
 
 
-def apply_entries(plan):
+def apply_entries(plan, remark=REMARK):
 	created, skipped = [], []
 	for date, lines in plan.entries.items():
-		existing = existing_entry(date)
+		existing = existing_entry(date, remark)
 		if existing:
 			skipped.append(existing)
 			continue
@@ -349,7 +359,7 @@ def apply_entries(plan):
 			{
 				"doctype": "Daily Production Entry",
 				"posting_date": date,
-				"remarks": REMARK,
+				"remarks": remark,
 				"items": [{"item_code": r.code, "qty": qty} for r, qty in lines],
 			}
 		)
@@ -359,9 +369,90 @@ def apply_entries(plan):
 	return {"created": created, "skipped_existing": skipped}
 
 
-# ---------------------------------------------------------------- verify (plain SQL)
+# ---------------------------------------------------------------- replace_entries (0.1.10)
 
-TARGETS = {
+
+def forecast_differences(plan):
+	"""Rows where Production Forecast PF-<year>-12 differs from the file ([] = identical)."""
+	name = frappe.db.get_value("Production Forecast", {"year": YEAR, "month": MONTH}, "name")
+	if not name:
+		return ["no Production Forecast for the month"]
+	stored = {
+		r.item_code: r
+		for r in frappe.get_all(
+			"Production Forecast Item",
+			filters={"parent": name, "parenttype": "Production Forecast"},
+			fields=["item_code", "forecast_qty", "opening_qty"],
+		)
+	}
+	diffs = [f"{code}: not in the file" for code in sorted(set(stored) - {r.code for r in plan.rows})]
+	for r in plan.rows:
+		row = stored.get(r.code)
+		if not row:
+			diffs.append(f"{r.code}: not in the forecast")
+		elif flt(row.forecast_qty) != flt(r.forecast) or flt(row.opening_qty) != flt(r.opening):
+			diffs.append(f"{r.code}: forecast {row.forecast_qty}/{flt(r.forecast)} opening {row.opening_qty}/{flt(r.opening)}")
+	return diffs
+
+
+def run_replace_entries(plan, dry_run, remark):
+	print(
+		f"\n=== {'DRY RUN' if dry_run else 'IMPORT'} (replace_entries): {len(plan.rows)} product rows, "
+		f"sheet {SHEET}, remark {remark!r}"
+	)
+	problems = []
+	if plan.to_create:
+		problems.append(f"{len(plan.to_create)} Items missing: {[r.code for r in plan.to_create][:10]}")
+	if plan.to_update:
+		problems.append(f"{len(plan.to_update)} Items differ from the file: {[r.code for r in plan.to_update][:10]}")
+	diffs = forecast_differences(plan)
+	if diffs:
+		problems.append(f"Production Forecast differs from the file ({len(diffs)}): {diffs[:10]}")
+	blocking = frappe.get_all(
+		"Daily Production Entry",
+		filters={"posting_date": ("in", list(plan.entries)), "docstatus": ("<", 2)},
+		fields=["name", "posting_date", "docstatus"],
+		order_by="posting_date, name",
+	)
+	if blocking:
+		problems.append(
+			"entries already on these dates (cancel and delete them first): "
+			+ ", ".join(f"{b.name} {b.posting_date} docstatus={b.docstatus}" for b in blocking)
+		)
+
+	print("Items and forecast: " + ("match the file" if not (plan.to_create or plan.to_update or diffs) else "DIFFER"))
+	print("Daily Production Entries to create (one per date, submitted):")
+	for date, lines in plan.entries.items():
+		print(f"   {date}  rows={len(lines):3}  kg={sum(q * r.weight / 1000 for r, q in lines):12,.2f}")
+	print(
+		f"   total rows={sum(len(v) for v in plan.entries.values())}  "
+		f"kg={sum(q * r.weight / 1000 for v in plan.entries.values() for r, q in v):,.2f}"
+	)
+	table("Skipped daily rows (item has no weight)", plan.skipped, lambda x: f"{x[0].code:9} {x[1]} qty={x[2]}")
+
+	if problems:
+		for problem in problems:
+			print("   PROBLEM: " + problem)
+		frappe.db.rollback()
+		frappe.throw("Nothing written: " + "; ".join(problems))
+	if dry_run:
+		frappe.db.rollback()
+		return "dry run: nothing written"
+
+	frappe.flags.mute_messages = True
+	try:
+		result = apply_entries(plan, remark)
+	finally:
+		frappe.flags.mute_messages = False
+	frappe.db.commit()
+	print("\nRESULT:", frappe.as_json(result, indent=1))
+	return result
+
+
+# ---------------------------------------------------------------- verify
+
+# First workbook (Daily_Production_Summary_Report.xlsx, output 1-4 Dec), kept for history.
+TARGETS_V1 = {
 	"Forecast kg total": 299964.50,
 	"Forecast kg Process Meat": 237496.45,
 	"Forecast kg Crumb": 62468.05,
@@ -377,11 +468,29 @@ TARGETS = {
 	"Achievement %": 14.49,
 }
 
+# Current workbook (Daily_Production_Summary_Report_2026-12-08.xlsx, output 1-8 Dec).
+EXCEL_LAST_DAY = 8
+DAY_KG = {1: 7829.83, 2: 14147.18, 3: 11670.40, 4: 12236.82, 5: 11722.30, 6: 9962.30, 7: 7420.55, 8: 9039.40}
+DAY_ROWS = {1: 20, 2: 29, 3: 27, 4: 26, 5: 23, 6: 22, 7: 17, 8: 17}
+TARGETS = {
+	"Forecast kg total": 299964.50,
+	"Forecast kg Process Meat": 237496.45,
+	"Forecast kg Crumb": 62468.05,
+	"Forecast Nos (Nos items)": 483666,
+	**{f"Output kg 2026-12-{d:02d}": kg for d, kg in DAY_KG.items()},
+	**{f"Rows 2026-12-{d:02d}": n for d, n in DAY_ROWS.items()},
+	"Output kg 1-8 Dec": 84028.78,
+	"Output kg Process Meat": 71581.69,
+	"Output kg Crumb": 12447.09,
+	"Output Nos (Nos items)": 147109,
+	"Achievement %": 28.01,
+}
 
-def verify():
+
+def actual_sql():
+	"""Control totals in plain SQL (submitted entries dated 1 .. EXCEL_LAST_DAY Dec)."""
 	fc = frappe.db.sql(
-		"""select i.section, i.uom, sum(i.forecast_qty) qty, sum(i.forecast_qty * i.weight_gms / 1000) kg,
-			sum(i.forecast_kg) stored_kg
+		"""select i.section, i.uom, sum(i.forecast_qty) qty, sum(i.forecast_qty * i.weight_gms / 1000) kg
 		from `tabProduction Forecast Item` i join `tabProduction Forecast` f on f.name = i.parent
 		where i.parenttype = 'Production Forecast' and f.year = %s and f.month = %s
 		group by i.section, i.uom""",
@@ -389,58 +498,91 @@ def verify():
 		as_dict=True,
 	)
 	out = frappe.db.sql(
-		"""select e.posting_date, i.section, i.uom, sum(i.qty) qty, sum(i.qty * i.weight_gms / 1000) kg,
-			sum(i.qty_kg) stored_kg
+		"""select e.posting_date, i.section, i.uom, count(*) n, sum(i.qty) qty,
+			sum(i.qty * i.weight_gms / 1000) kg, sum(i.qty_kg) stored_kg
 		from `tabDaily Production Entry Item` i join `tabDaily Production Entry` e on e.name = i.parent
 		where i.parenttype = 'Daily Production Entry' and e.docstatus = 1
 			and e.posting_date between %s and %s
 		group by e.posting_date, i.section, i.uom""",
-		(f"{YEAR}-12-01", f"{YEAR}-12-31"),
+		(datetime.date(YEAR, 12, 1), datetime.date(YEAR, 12, EXCEL_LAST_DAY)),
 		as_dict=True,
 	)
 
 	def total(rows, field, **match):
 		return sum(flt(r[field]) for r in rows if all(r[k] == v for k, v in match.items()))
 
-	# the Excel covers 1-4 Dec: output targets count only those days (later entries are real data)
-	excel_days = {datetime.date(YEAR, 12, d) for d in range(1, 5)}
-	out_excel = [r for r in out if r.posting_date in excel_days]
-
 	actual = {
 		"Forecast kg total": total(fc, "kg"),
 		"Forecast kg Process Meat": total(fc, "kg", section="Process Meat"),
 		"Forecast kg Crumb": total(fc, "kg", section="Crumb"),
 		"Forecast Nos (Nos items)": total(fc, "qty", uom="Nos"),
-		"Output kg 1-4 Dec": total(out_excel, "kg"),
-		"Output kg Process Meat": total(out_excel, "kg", section="Process Meat"),
-		"Output kg Crumb": total(out_excel, "kg", section="Crumb"),
-		"Output Nos (Nos items)": total(out_excel, "qty", uom="Nos"),
+		"Output kg 1-8 Dec": total(out, "kg"),
+		"Output kg Process Meat": total(out, "kg", section="Process Meat"),
+		"Output kg Crumb": total(out, "kg", section="Crumb"),
+		"Output Nos (Nos items)": total(out, "qty", uom="Nos"),
 	}
-	for day in range(1, 5):
-		date = datetime.date(YEAR, 12, day)
-		actual[f"Output kg {date}"] = total(out_excel, "kg", posting_date=date)
+	for d in range(1, EXCEL_LAST_DAY + 1):
+		date = datetime.date(YEAR, 12, d)
+		actual[f"Output kg {date}"] = total(out, "kg", posting_date=date)
+		actual[f"Rows {date}"] = total(out, "n", posting_date=date)
 	actual["Achievement %"] = (
-		actual["Output kg 1-4 Dec"] / actual["Forecast kg total"] * 100 if actual["Forecast kg total"] else 0
+		actual["Output kg 1-8 Dec"] / actual["Forecast kg total"] * 100 if actual["Forecast kg total"] else 0
 	)
+	stored_ok = abs(total(out, "stored_kg") - total(out, "kg")) < 1e-6
+	return actual, stored_ok
 
-	print(f"\n=== VERIFY ({frappe.local.site}) - expected vs actual (tolerance 0.01)")
+
+def actual_report():
+	"""The same totals read from the Daily Production Summary report (what users see)."""
+	from slprod.sl_production.report.daily_production_summary.daily_production_summary import execute
+
+	_columns, data, *_ = execute({"year": YEAR, "month": MONTH})
+	grand = data[-1]
+	sections = {r.get("section"): r for r in data if r.get("_row_type") == "section"}
+	items = [r for r in data if r.get("_row_type") not in ("section", "total")]
+	actual = {
+		"Forecast kg total": flt(grand.get("forecast_kg")),
+		"Forecast kg Process Meat": flt(sections.get("Process Meat", {}).get("forecast_kg")),
+		"Forecast kg Crumb": flt(sections.get("Crumb", {}).get("forecast_kg")),
+		"Forecast Nos (Nos items)": flt(grand.get("forecast_nos")),
+		"Output kg 1-8 Dec": flt(grand.get("output_kg")),
+		"Output kg Process Meat": flt(sections.get("Process Meat", {}).get("output_kg")),
+		"Output kg Crumb": flt(sections.get("Crumb", {}).get("output_kg")),
+		"Output Nos (Nos items)": flt(grand.get("output_nos")),
+		"Achievement %": flt(grand.get("achievement_pct")),
+	}
+	for d in range(1, EXCEL_LAST_DAY + 1):
+		date = datetime.date(YEAR, 12, d)
+		actual[f"Output kg {date}"] = flt(grand.get(f"day_kg_{d}"))
+		actual[f"Rows {date}"] = sum(1 for r in items if flt(r.get(f"day_kg_{d}")) or flt(r.get(f"day_{d}")))
+	return actual
+
+
+def verify():
+	"""Expected (workbook) vs actual, from plain SQL and from the report. True if all match."""
+	sql, stored_ok = actual_sql()
+	try:
+		report = actual_report()
+	except Exception as e:
+		report = {}
+		print(f"   report could not be run: {e!r}")
+	print(f"\n=== VERIFY ({frappe.local.site}) - expected vs actual, SQL and report (tolerance 0.01)")
+	print(f"   {'':28} {'expected':>14}   {'SQL':>14}   {'report':>14}")
 	ok_all = True
 	for label, expected in TARGETS.items():
-		value = actual[label]
-		ok = abs(round(value, 2) - expected) <= 0.01
+		values = [sql.get(label), report.get(label)]
+		ok = all(v is not None and abs(round(v, 2) - expected) <= 0.01 for v in values)
 		ok_all &= ok
-		print(
-			f"   {label:28} expected {expected:14,.2f}   actual {value:14,.4f}   {'OK' if ok else 'MISMATCH'}"
-		)
-	print(
-		f"   stored kg columns agree with qty x weight: forecast {abs(total(fc, 'stored_kg') - total(fc, 'kg')) < 1e-6}, "
-		f"output {abs(total(out, 'stored_kg') - total(out, 'kg')) < 1e-6}"
+		shown = ["—" if v is None else f"{v:14,.2f}" for v in values]
+		print(f"   {label:28} {expected:14,.2f}   {shown[0]:>14}   {shown[1]:>14}   {'OK' if ok else 'MISMATCH'}")
+	print(f"   stored kg columns agree with qty x weight: {stored_ok}")
+	later = frappe.db.sql(
+		"""select distinct posting_date from `tabDaily Production Entry`
+		where docstatus = 1 and posting_date > %s and posting_date <= %s order by posting_date""",
+		(datetime.date(YEAR, 12, EXCEL_LAST_DAY), datetime.date(YEAR, 12, 31)),
+		pluck=True,
 	)
-	print(
-		f"   other submitted entries dated outside 1-4 Dec: {sorted({str(r.posting_date) for r in out} - {f'{YEAR}-12-0{d}' for d in range(1, 5)})}"
-	)
-	print(
-		f"   Bins: {frappe.db.count('Bin')} | Stock Ledger Entries: {frappe.db.count('Stock Ledger Entry')}"
-	)
+	print(f"   submitted entries dated after {EXCEL_LAST_DAY} Dec (not in the workbook): {[str(d) for d in later]}")
+	print(f"   Bins: {frappe.db.count('Bin')} | Stock Ledger Entries: {frappe.db.count('Stock Ledger Entry')}")
 	print(f"ALL TARGETS {'MATCH' if ok_all else 'DO NOT MATCH'}")
 	return ok_all

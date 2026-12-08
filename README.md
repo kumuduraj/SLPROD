@@ -8,7 +8,7 @@ kg, per item, section and category.
 - Frappe / ERPNext **v16**, Python 3.14. Module: **SL Production**.
 - **No core modification.** The only change to a standard DocType (Item) is via Custom Fields
   shipped as fixtures. No Custom DocPerm on any standard DocType.
-- Version: see `slprod/__init__.py` (`0.1.9`).
+- Version: see `slprod/__init__.py` (`0.1.10`).
 
 ## Install
 
@@ -202,12 +202,28 @@ bench --site <site> backup --with-files
 bench --site <site> execute slprod.setup.import_excel.run \
   --kwargs "{'path': '/home/rajerp/cc-tmp/Daily_Production_Summary_Report.xlsx', 'dry_run': 1}"
 # review the plan, then the same with 'dry_run': 0
-bench --site <site> execute slprod.setup.import_excel.verify   # 13 control totals, plain SQL (output: 1-4 Dec only)
+bench --site <site> execute slprod.setup.import_excel.verify   # control totals: plain SQL and the report
 ```
 
-Control totals (Dec 2026): forecast 299,964.50 kg (Process Meat 237,496.45 / Crumb 62,468.05),
-483,666 Nos; output 01–04 Dec 7,829.83 / 14,147.18 / 11,670.40 / 9,831.06 kg = 43,478.47 kg
-(35,026.14 / 8,452.33), 75,016 Nos; achievement 14.49 %.
+**Replacing the daily entries from a newer copy of the workbook** (0.1.10, `replace_entries=1`): only
+the Daily Production Entries are (re)created, one submitted entry per date with output, remark
+"Imported from Excel 2026-12-08" (override with `'remark': '...'`). Items and the forecast must
+already match the file, and no draft or submitted entry may exist on a date in the file — cancel and
+delete those first (as Administrator). Otherwise nothing is written.
+
+```bash
+bench --site <site> backup --with-files
+bench --site <site> execute slprod.setup.import_excel.run \
+  --kwargs "{'path': '/home/rajerp/cc-tmp/Daily_Production_Summary_Report_2026-12-08.xlsx', 'replace_entries': 1, 'dry_run': 1}"
+# review, then the same with 'dry_run': 0
+```
+
+Control totals (workbook 2026-12-08, `TARGETS` in `import_excel.py`): forecast 299,964.50 kg
+(Process Meat 237,496.45 / Crumb 62,468.05), 483,666 Nos; output 01–08 Dec 7,829.83 / 14,147.18 /
+11,670.40 / 12,236.82 / 11,722.30 / 9,962.30 / 7,420.55 / 9,039.40 kg (rows 20 / 29 / 27 / 26 / 23 /
+22 / 17 / 17) = 84,028.78 kg (Process Meat 71,581.69 / Crumb 12,447.09), 147,109 Nos; achievement
+28.01 %. `verify` checks each against plain SQL and against the Daily Production Summary report.
+The first workbook's totals (output 01–04 Dec, 43,478.47 kg) are kept as `TARGETS_V1`.
 
 ## Tests
 
