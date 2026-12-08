@@ -145,7 +145,7 @@ Below 768 px (phone rules only; desktop is unchanged):
   sits under the grid instead of floating over it and starts collapsed to the Grand Total; the
   *Totals* toggle expands it, and the choice is remembered as before. The legend wraps.
 - **Daily Production Entry**: the Items grid shows Item, Qty and Kg only (Item Name, UOM, Weight
-  are in the row edit form). Qty opens the numeric keypad (`inputmode="decimal"`, grid cell and
+  and the row number are in the row edit form; the grid row is held to the screen width). Qty opens the numeric keypad (`inputmode="decimal"`, grid cell and
   row form). The grid pager wraps; Get Items / Add row are 40 px tap targets. The Production
   Forecast grid pager wraps too.
 - **Production Dashboard**: 15 px side margins, filters and KPI cards two per row, sections and

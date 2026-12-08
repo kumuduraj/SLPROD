@@ -51,12 +51,19 @@ body[data-route="Workspaces/Production"] [data-page-route="Workspaces"] .layout-
 	}
 
 	/* Daily Production Entry: the Items grid shows Item, Qty and Kg only. Item Name, UOM and
-	   Weight stay in the row edit form (pencil). Item takes the free width, Qty / Kg 76 px each,
-	   so nothing needs a sideways scroll. */
+	   Weight stay in the row edit form (pencil); the row number column is dropped too (the row
+	   form shows it). Frappe sizes grid rows to max-content for sideways scrolling; here the row
+	   is held to the grid width, Item takes the free width and Qty / Kg get 68 px each. */
 	body[data-route^="Form/Daily Production Entry/"] .frappe-control[data-fieldname="items"] .grid-static-col[data-fieldname="item_name"],
 	body[data-route^="Form/Daily Production Entry/"] .frappe-control[data-fieldname="items"] .grid-static-col[data-fieldname="uom"],
 	body[data-route^="Form/Daily Production Entry/"] .frappe-control[data-fieldname="items"] .grid-static-col[data-fieldname="weight_gms"] {
 		display: none !important;
+	}
+	body[data-route^="Form/Daily Production Entry/"] .frappe-control[data-fieldname="items"] .row-index {
+		display: none !important;
+	}
+	body[data-route^="Form/Daily Production Entry/"] .frappe-control[data-fieldname="items"] .data-row.row {
+		width: 100% !important;
 	}
 	body[data-route^="Form/Daily Production Entry/"] .frappe-control[data-fieldname="items"] .grid-static-col[data-fieldname="item_code"] {
 		flex: 1 1 0 !important;
@@ -65,8 +72,8 @@ body[data-route="Workspaces/Production"] [data-page-route="Workspaces"] .layout-
 	}
 	body[data-route^="Form/Daily Production Entry/"] .frappe-control[data-fieldname="items"] .grid-static-col[data-fieldname="qty"],
 	body[data-route^="Form/Daily Production Entry/"] .frappe-control[data-fieldname="items"] .grid-static-col[data-fieldname="qty_kg"] {
-		flex: 0 0 76px !important;
-		width: 76px !important;
+		flex: 0 0 68px !important;
+		width: 68px !important;
 	}
 
 	/* Items grids of both slprod forms: pager wraps instead of running off-screen; the buttons

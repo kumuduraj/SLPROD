@@ -130,9 +130,9 @@
 		.${ACTIVE_CLASS} .report-wrapper .dt-scrollable {
 			height: max(240px, calc(100vh - 215px - var(--slprod-panel-h, 0px))) !important;
 		}
-		.${ACTIVE_CLASS} .slprod-dps-panel { position: static; margin: 0 0 8px; }
+		.${ACTIVE_CLASS} .slprod-dps-panel { position: static; }
 		.${ACTIVE_CLASS} .slprod-dps-panel__toggle { min-height: 40px; padding-right: 8px; }
-		.${ACTIVE_CLASS} .slprod-dps-legend { margin: 0 0 6px; white-space: normal; }
+		.${ACTIVE_CLASS} .slprod-dps-legend { white-space: normal; }
 	}
 	@media print { .slprod-dps-panel { display: none !important; } }
 	`;

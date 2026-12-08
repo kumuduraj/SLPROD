@@ -62,4 +62,6 @@
 	.slprod-dash .slprod-table-tools input[type="search"] { flex: 1 1 100%; max-width: none; min-height: 40px; }
 	.slprod-dash .slprod-table-tools label, .slprod-dash .slprod-table-tools .slprod-open-report { min-height: 40px; display: inline-flex; align-items: center; gap: 6px; }
 	.slprod-dash .slprod-table-wrap { max-height: 65vh; overflow: auto; overscroll-behavior: contain; }
+	/* the "add" icon has no glyph in v16, so the short label stands alone (desktop untouched) */
+	[data-page-route="production-dashboard"] .page-actions .primary-action > svg { display: none; }
 }
