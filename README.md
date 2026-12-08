@@ -66,7 +66,8 @@ weight later does not rewrite past entries or forecasts.
   the label suffix " • Today" (on screen only: export re-runs the report on the server and keeps
   the plain labels; the weekday tooltip is unchanged); the pair is framed with a 3 px red inset
   frame (left of (UOM), right of (Kg), top on the header, bottom on the Grand Total row), and its
-  yellow / green cells are mixed with 15 % red. Days after today are at 50 % opacity. On open and
+  yellow / green cells are one step stronger (15 % of the hue's own dark shade; the columns are
+  56 px wider on screen for the suffix). Days after today are at 50 % opacity. On open and
   after every refresh (Refresh, filter change, live update) the grid scrolls sideways so today's
   pair sits just right of the frozen columns. A legend line above the grid explains this:
 

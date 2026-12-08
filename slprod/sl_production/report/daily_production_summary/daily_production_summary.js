@@ -70,8 +70,11 @@
 	const TODAY_LINE = "var(--primary)";
 	const TODAY_FRAME = 3;
 	const TODAY_SUFFIX = ` \u2022 ${__("Today")}`;
-	// today's pair keeps its yellow / green identity, one step stronger
-	const today_bg = (kind) => `color-mix(in srgb, ${DAY_COLORS[kind]}, ${TODAY_LINE} 15%)`;
+	// today's pair keeps its yellow / green identity, one step stronger: mixed with the hue's own
+	// dark shade (mixing in red turned the green a muddy tan; the red is in the header and frame)
+	const DAY_STRONG = { qty: "var(--text-on-yellow)", kg: "var(--text-on-green)" };
+	const today_bg = (kind) => `color-mix(in srgb, ${DAY_COLORS[kind]}, ${DAY_STRONG[kind]} 15%)`;
+	const TODAY_EXTRA_WIDTH = 56; // room for " • Today" in the header
 	const PANEL_STATE_KEY = "slprod.daily_production_summary.panel_collapsed";
 	const ACTIVE_CLASS = "slprod-dps-active";
 	const STATUS_CLASS = "slprod-dps-status-hidden";
@@ -271,8 +274,9 @@
 				rules.push(
 					`${cell}.dt-cell--header { background-color: ${TODAY_LINE}; box-shadow: ${edge_shadow(edges, true)}; }`
 				);
-				rules.push(`${cell}.dt-cell--header .dt-cell__content { color: #fff; font-weight: 700; }`);
-				rules.push(`${cell}.dt-cell--header .dt-dropdown__toggle { color: #fff; }`);
+				rules.push(`${cell}.dt-cell--header .dt-cell__content { color: #fff !important; font-weight: 700; }`);
+				rules.push(`${cell}.dt-cell--header .dt-dropdown__toggle { color: #fff !important; }`);
+				rules.push(`${cell}.dt-cell--header .slprod-today-suffix { white-space: nowrap; }`);
 				if (total_index >= 0) {
 					rules.push(
 						`${scope} .dt-row-${total_index} .dt-cell--col-${column.colIndex} ` +
@@ -552,10 +556,13 @@
 		get_datatable_options(options) {
 			const phone = is_phone();
 			const frozen = phone ? PHONE_FROZEN : FROZEN;
+			const today_day = cint(((options.data || frappe.query_report.data || [])[0] || {})._today_day);
 			(options.columns || []).forEach((column) => {
 				const fieldname = column.fieldname || column.id;
 				if (frozen.includes(fieldname)) column.sticky = true;
 				if (phone && fieldname === "item_name") column.width = PHONE_DESCRIPTION_WIDTH;
+				// on screen only: export re-runs the report on the server with its own widths
+				if (today_day && day_of(fieldname || "") === today_day) column.width = cint(column.width || 120) + TODAY_EXTRA_WIDTH;
 				column.sortValue = make_sort_value(column);
 			});
 			return options;
