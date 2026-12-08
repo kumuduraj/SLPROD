@@ -33,8 +33,7 @@
    yellow / green one step stronger (mixed with their own dark shade); days still to come this month at half strength */
 .slprod-dash table.slprod-table td.slprod-today-uom { background: color-mix(in srgb, var(--bg-yellow), var(--text-on-yellow) 15%); }
 .slprod-dash table.slprod-table td.slprod-today-kg { background: color-mix(in srgb, var(--bg-green), var(--text-on-green) 15%); }
-/* !important: the Gills skin styles every thead th with !important */
-.slprod-dash table.slprod-table th.slprod-today { background: var(--primary) !important; color: #fff !important; font-weight: 700; }
+.slprod-dash table.slprod-table th.slprod-today { background: var(--primary); color: #fff; font-weight: 700; }
 .slprod-dash table.slprod-table .slprod-today-uom { box-shadow: inset 3px 0 0 var(--primary); }
 .slprod-dash table.slprod-table .slprod-today-kg { box-shadow: inset -3px 0 0 var(--primary); }
 .slprod-dash table.slprod-table th.slprod-today-uom { box-shadow: inset 3px 0 0 var(--primary), inset 0 3px 0 var(--primary); }

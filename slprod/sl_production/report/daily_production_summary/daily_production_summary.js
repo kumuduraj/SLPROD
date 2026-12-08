@@ -274,8 +274,8 @@
 				rules.push(
 					`${cell}.dt-cell--header { background-color: ${TODAY_LINE}; box-shadow: ${edge_shadow(edges, true)}; }`
 				);
-				rules.push(`${cell}.dt-cell--header .dt-cell__content { color: #fff !important; font-weight: 700; }`);
-				rules.push(`${cell}.dt-cell--header .dt-dropdown__toggle { color: #fff !important; }`);
+				rules.push(`${cell}.dt-cell--header .dt-cell__content { color: #fff; font-weight: 700; }`);
+				rules.push(`${cell}.dt-cell--header .dt-dropdown__toggle { color: #fff; }`);
 				rules.push(`${cell}.dt-cell--header .slprod-today-suffix { white-space: nowrap; }`);
 				if (total_index >= 0) {
 					rules.push(
