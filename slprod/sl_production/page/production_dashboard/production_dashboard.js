@@ -439,7 +439,9 @@ class SLProdDashboard {
 		const wrap = $table.closest(".slprod-table-wrap").get(0);
 		if (!th || !wrap) return;
 		const first = $table.find("th").get(0);
-		wrap.scrollLeft = Math.max(0, th.offsetLeft - (first ? first.offsetWidth : 0));
+		// measured against the scroll box itself (th is sticky, so its offsetParent is not the box)
+		const delta = th.getBoundingClientRect().left - wrap.getBoundingClientRect().left;
+		wrap.scrollLeft = Math.max(0, wrap.scrollLeft + delta - (first ? first.offsetWidth : 0));
 	}
 
 	static day_title(year, month_no, day) {
