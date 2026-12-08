@@ -152,7 +152,7 @@ Below 768 px (phone rules only; desktop is unchanged):
   charts full width, the Items table scrolls inside its own box (65 % of the screen height). The
   header button reads "New Entry" (it was an empty square: icon only on phones).
 - **Production workspace**: shortcuts are full-width 44 px rows.
-- CSS: `public/css/slprod_desk_v6.css` (workspace, DPE / Forecast grids), the dashboard page CSS
+- CSS: `public/css/slprod_desk_v7.css` (workspace, DPE / Forecast grids), the dashboard page CSS
   and the report's own style block. Appearance dialog, menu rows and login links: evonav 0.4.2.
 
 ### Posting Date in words (0.1.9)
@@ -186,7 +186,7 @@ used by the report, the dashboard and the number cards.
   "14.49 %". A v16 card shows a string result as-is; a `{value, fieldtype}` result would be
   shortened ("43.480 K") by `frappe.utils.shorten_number`.
 - **Sidebar collapse arrow** always visible while the sidebar shows the Production module
-  (`public/css/slprod_desk_v6.css` via `app_include_css`; versioned filename because nginx caches
+  (`public/css/slprod_desk_v7.css` via `app_include_css`; versioned filename because nginx caches
   `/assets` for a year: rename on every change). Ctrl+/ and the remembered state are Frappe's own.
 - Dashboard KPIs: *remaining days* includes today; *required run-rate* = to-be-produced kg /
   remaining days; *average required* = forecast kg / days in month. "Today" follows

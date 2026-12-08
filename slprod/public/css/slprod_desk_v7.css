@@ -1,6 +1,6 @@
 /*
  * slprod desk CSS. Versioned filename: nginx caches /assets for a year, so rename
- * (slprod_desk_v7.css, ...) and update hooks.py app_include_css on every change.
+ * (slprod_desk_v8.css, ...) and update hooks.py app_include_css on every change.
  */
 
 /*
@@ -46,8 +46,7 @@ body[data-route="Workspaces/Production"] [data-page-route="Workspaces"] .layout-
 	/* Production workspace: shortcuts are full-width rows with a 44 px tap target (were 31 px) */
 	body[data-route="Workspaces/Production"] .ce-block[data-id^="slprod-sc"] .shortcut-widget-box {
 		min-height: 44px;
-		display: flex;
-		align-items: center;
+		justify-content: center; /* the widget is a flex column: centre the label vertically */
 	}
 
 	/* Daily Production Entry: the Items grid shows Item, Qty and Kg only. Item Name, UOM and
