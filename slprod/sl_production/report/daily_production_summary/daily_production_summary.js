@@ -68,13 +68,7 @@
 	// 0.1.13: today is the Gills red (the skin's --primary); frame 3 px, inset box-shadows only so
 	// the datatable's cell borders and virtual scrolling cannot break it.
 	const TODAY_LINE = "var(--primary)";
-	const TODAY_FRAME = 3;
-	const TODAY_SUFFIX = ` \u2022 ${__("Today")}`;
-	// today's pair keeps its yellow / green identity, one step stronger: mixed with the hue's own
-	// dark shade (mixing in red turned the green a muddy tan; the red is in the header and frame)
-	const DAY_STRONG = { qty: "var(--text-on-yellow)", kg: "var(--text-on-green)" };
-	const today_bg = (kind) => `color-mix(in srgb, ${DAY_COLORS[kind]}, ${DAY_STRONG[kind]} 15%)`;
-	const TODAY_EXTRA_WIDTH = 56; // room for " • Today" in the header
+	const TODAY_FRAME = 2; // 0.1.15: toned down from 3 px
 	const PANEL_STATE_KEY = "slprod.daily_production_summary.panel_collapsed";
 	const ACTIVE_CLASS = "slprod-dps-active";
 	const STATUS_CLASS = "slprod-dps-status-hidden";
@@ -209,9 +203,8 @@
 			.filter(Boolean)
 			.join(",");
 
-	// Weekday tooltip on day headers, e.g. "Tuesday, 1 December 2026". 0.1.13: today's two
-	// headers also get " • Today" -- on screen only (export re-runs the report on the server, so
-	// exported headers keep the report's own labels).
+	// Weekday tooltip on day headers, e.g. "Tuesday, 1 December 2026"; today's two headers say
+	// "Wednesday, 9 December 2026 (Today)" (labels stay as they are).
 	let day_title_observer = null;
 	const set_day_titles = (datatable) => {
 		const today_day = cint(((frappe.query_report.data || [])[0] || {})._today_day);
@@ -219,14 +212,11 @@
 			if (!column.day_title) return;
 			const header = datatable.header.querySelector(`.dt-cell--header-${column.colIndex}`);
 			if (!header) return;
-			const content = header.querySelector(".dt-cell__content");
-			[header, content].forEach((el) => {
-				if (el && el.getAttribute("title") !== column.day_title) el.setAttribute("title", column.day_title);
-			});
 			const is_today = today_day && day_of(column.fieldname || column.id || "") === today_day;
-			if (content && is_today && !content.querySelector(".slprod-today-suffix")) {
-				$(`<span class="slprod-today-suffix">${frappe.utils.escape_html(TODAY_SUFFIX)}</span>`).appendTo(content);
-			}
+			const title = is_today ? __("{0} (Today)", [column.day_title]) : column.day_title;
+			[header, header.querySelector(".dt-cell__content")].forEach((el) => {
+				if (el && el.getAttribute("title") !== title) el.setAttribute("title", title);
+			});
 		});
 	};
 
@@ -269,14 +259,13 @@
 			if (day === today_day) {
 				const edges = today_edges(fieldname);
 				rules.push(
-					`${cell}:not(.dt-cell--filter) { background-color: ${today_bg(kind)}; box-shadow: ${edge_shadow(edges)}; }`
+					`${cell}:not(.dt-cell--filter) { box-shadow: ${edge_shadow(edges)}; }`
 				);
 				rules.push(
 					`${cell}.dt-cell--header { background-color: ${TODAY_LINE}; box-shadow: ${edge_shadow(edges, true)}; }`
 				);
 				rules.push(`${cell}.dt-cell--header .dt-cell__content { color: #fff; font-weight: 700; }`);
 				rules.push(`${cell}.dt-cell--header .dt-dropdown__toggle { color: #fff; }`);
-				rules.push(`${cell}.dt-cell--header .slprod-today-suffix { white-space: nowrap; }`);
 				if (total_index >= 0) {
 					rules.push(
 						`${scope} .dt-row-${total_index} .dt-cell--col-${column.colIndex} ` +
@@ -329,26 +318,24 @@
 		datatable.style.setBodyStyle();
 	};
 
-	// 0.1.13: bring today's pair to just right of the frozen columns (current month only; other
-	// months have no _today_day). Runs after every refresh: open, Refresh, filter change.
+	// 0.1.15: scroll so today's pair is the LAST visible day pair: its right edge on the right edge
+	// of the grid's visible area, earlier days to the left, later days off to the right (current
+	// month only; other months have no _today_day). Runs after every refresh: open, Refresh,
+	// filter change. On a phone the pair can be wider than the space beside the frozen column;
+	// it is still right-aligned, so the (Kg) column is always fully visible.
 	const scroll_to_today = (report) => {
 		const datatable = report.datatable;
 		const today_day = cint(((report.data || [])[0] || {})._today_day);
-		if (!datatable || !today_day || !datatable.bodyScrollable) return;
-		const column = datatable.datamanager
+		const scroller = datatable && datatable.bodyScrollable;
+		if (!scroller || !today_day) return;
+		const columns = datatable.datamanager
 			.getColumns()
-			.find((c) => day_of(c.fieldname || c.id || "") === today_day);
-		const header = column && datatable.header.querySelector(`.dt-cell--header-${column.colIndex}`);
+			.filter((c) => day_of(c.fieldname || c.id || "") === today_day);
+		const last = columns[columns.length - 1];
+		const header = last && datatable.header.querySelector(`.dt-cell--header-${last.colIndex}`);
 		if (!header) return;
-		// right edge of the frozen block = right edge of the last sticky header cell
-		let frozen_right = datatable.bodyScrollable.getBoundingClientRect().left;
-		datatable.header.querySelectorAll(".dt-row-header .dt-cell--header").forEach((el) => {
-			if (getComputedStyle(el).position === "sticky") {
-				frozen_right = Math.max(frozen_right, el.getBoundingClientRect().right);
-			}
-		});
-		const scroller = datatable.bodyScrollable;
-		scroller.scrollLeft = Math.max(0, scroller.scrollLeft + header.getBoundingClientRect().left - frozen_right);
+		const visible_right = scroller.getBoundingClientRect().left + scroller.clientWidth;
+		scroller.scrollLeft = Math.max(0, scroller.scrollLeft + header.getBoundingClientRect().right - visible_right);
 	};
 
 	const tree_action = (report, action) => {
@@ -556,13 +543,10 @@
 		get_datatable_options(options) {
 			const phone = is_phone();
 			const frozen = phone ? PHONE_FROZEN : FROZEN;
-			const today_day = cint(((options.data || frappe.query_report.data || [])[0] || {})._today_day);
 			(options.columns || []).forEach((column) => {
 				const fieldname = column.fieldname || column.id;
 				if (frozen.includes(fieldname)) column.sticky = true;
 				if (phone && fieldname === "item_name") column.width = PHONE_DESCRIPTION_WIDTH;
-				// on screen only: export re-runs the report on the server with its own widths
-				if (today_day && day_of(fieldname || "") === today_day) column.width = cint(column.width || 120) + TODAY_EXTRA_WIDTH;
 				column.sortValue = make_sort_value(column);
 			});
 			return options;

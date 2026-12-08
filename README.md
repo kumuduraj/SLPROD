@@ -8,7 +8,7 @@ kg, per item, section and category.
 - Frappe / ERPNext **v16**, Python 3.14. Module: **SL Production**.
 - **No core modification.** The only change to a standard DocType (Item) is via Custom Fields
   shipped as fixtures. No Custom DocPerm on any standard DocType.
-- Version: see `slprod/__init__.py` (`0.1.14`).
+- Version: see `slprod/__init__.py` (`0.1.15`).
 
 ## Install
 
@@ -61,15 +61,15 @@ weight later does not rewrite past entries or forecasts.
   *Show Daily As*: **Qty + Kg** (always the value on opening, whatever was used last or is in the URL; switching afterwards works as usual — `1 Dec (UOM)` / `1 Dec (Kg)` per day, weekday as header
   tooltip), *Default UOM* (only the (UOM) columns) or *Kg* (only the (Kg) columns). Day columns are
   coloured by type on header and cells: (UOM) = output in the item's UOM, yellow; (Kg) = converted
-  to kg, green + bold; a 2 px separator starts each day's pair. **Today** (0.1.13; only when the selected month is the
-  current month): both headers solid Gills red (the skin's `--primary`) with white bold text and
-  the label suffix " • Today" (on screen only: export re-runs the report on the server and keeps
-  the plain labels; the weekday tooltip is unchanged); the pair is framed with a 3 px red inset
-  frame (left of (UOM), right of (Kg), top on the header, bottom on the Grand Total row), and its
-  yellow / green cells are one step stronger (15 % of the hue's own dark shade; the columns are
-  56 px wider on screen for the suffix). Days after today are at 50 % opacity. On open and
-  after every refresh (Refresh, filter change, live update) the grid scrolls sideways so today's
-  pair sits just right of the frozen columns. A legend line above the grid explains this:
+  to kg, green + bold; a 2 px separator starts each day's pair. **Today** (0.1.13, toned down in 0.1.15; only when the
+  selected month is the current month): both headers solid Gills red (the skin's `--primary`)
+  with white bold text, labels and widths as every other day; the weekday tooltip adds
+  "(Today)". The pair is framed with a 2 px red inset frame (left of (UOM), right of (Kg), top on
+  the header, bottom on the Grand Total row); its cells keep the normal yellow / green. Days after
+  today are at 50 % opacity. On open and after every refresh (Refresh, filter change, live update)
+  the grid scrolls sideways so today's pair is the last visible day pair (earlier days to the
+  left, later days off to the right); on a phone, where the pair is wider than the space beside
+  the frozen column, it is right-aligned so the (Kg) column is fully visible. A legend line above the grid explains this:
 
   | Colour | Column | Meaning |
   |---|---|---|
@@ -93,7 +93,8 @@ weight later does not rewrite past entries or forecasts.
 - **Production Dashboard** page (`/desk/production-dashboard`): KPI cards, section cards,
   3 charts, searchable/sortable item table, auto-refresh every 5 minutes. *Show Daily Columns*
   adds the same `1 Dec (UOM)` / `1 Dec (Kg)` day pairs, colours and today treatment as the report
-  (red headers, frame, later days dimmed; the table scrolls to today when shown / refreshed).
+  (red headers, 2 px frame, later days dimmed; when shown / refreshed the table scrolls so today's
+  pair is the last visible day pair).
 - **Production** workspace + sidebar with 3 number cards (Today's Output Kg, MTD Output Kg,
   MTD Achievement %).
 

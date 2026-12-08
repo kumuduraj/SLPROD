@@ -417,13 +417,13 @@ class SLProdDashboard {
 			for (let day = 1; day <= d.days_in_month; day++) {
 				const month = (d.day_labels[String(day)] || "").split("-")[1] || "";
 				const today = d.kpis.today_in_month && d.kpis.today_day === day;
-				// 0.1.13: days still to come this month are dimmed; today's headers say so
+				// 0.1.13: days still to come this month are dimmed; 0.1.15: today's tooltip says so
 				const future = d.kpis.today_in_month && day > d.kpis.today_day;
-				const title = SLProdDashboard.day_title(d.year, d.month_no, day);
-				const suffix = today ? ` \u2022 ${__("Today")}` : "";
+				const weekday = SLProdDashboard.day_title(d.year, d.month_no, day);
+				const title = today ? __("{0} (Today)", [weekday]) : weekday;
 				cols.push(
-					{ field: `day_${day}`, label: `${day} ${month} (${__("UOM")})${suffix}`, num: 1, day, kind: "uom", today, future, title },
-					{ field: `day_kg_${day}`, label: `${day} ${month} (${__("Kg")})${suffix}`, num: 1, day, kind: "kg", today, future, title }
+					{ field: `day_${day}`, label: `${day} ${month} (${__("UOM")})`, num: 1, day, kind: "uom", today, future, title },
+					{ field: `day_kg_${day}`, label: `${day} ${month} (${__("Kg")})`, num: 1, day, kind: "kg", today, future, title }
 				);
 			}
 		}
@@ -432,16 +432,15 @@ class SLProdDashboard {
 		return cols;
 	}
 
-	// 0.1.13: bring today's pair to the left of the Items table's own scroll box, keeping the Item
-	// column's width in view before it (the table has no frozen columns). Current month only.
+	// 0.1.15: today's pair is the LAST visible day pair in the Items table's own scroll box (its
+	// right edge on the box's right edge; earlier days to the left). Current month only. Measured
+	// against the box itself (th is sticky, so its offsetParent is not the box).
 	scroll_to_today($table) {
-		const th = $table.find("th.slprod-today").get(0);
+		const th = $table.find("th.slprod-today").last().get(0);
 		const wrap = $table.closest(".slprod-table-wrap").get(0);
 		if (!th || !wrap) return;
-		const first = $table.find("th").get(0);
-		// measured against the scroll box itself (th is sticky, so its offsetParent is not the box)
-		const delta = th.getBoundingClientRect().left - wrap.getBoundingClientRect().left;
-		wrap.scrollLeft = Math.max(0, wrap.scrollLeft + delta - (first ? first.offsetWidth : 0));
+		const visible_right = wrap.getBoundingClientRect().left + wrap.clientLeft + wrap.clientWidth;
+		wrap.scrollLeft = Math.max(0, wrap.scrollLeft + th.getBoundingClientRect().right - visible_right);
 	}
 
 	static day_title(year, month_no, day) {
